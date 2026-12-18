@@ -315,3 +315,21 @@ export function demoNoteToMarkdown(note) {
   }
   return `${yaml.join("\n")}\n\n${body.join("\n")}\n`;
 }
+
+/**
+ * Converts demo notes to the plugin's input, resolving note names to paths the way Obsidian's
+ * metadata cache would.
+ */
+export function demoVaultNotes(notes) {
+  const pathOf = new Map(notes.map((n) => [n.name, n.path]));
+  const resolve = (names) => names.map((n) => pathOf.get(n)).filter(Boolean);
+  return notes.map((n) => ({
+    path: n.path,
+    title: n.title,
+    type: n.type,
+    status: n.status,
+    up: resolve(n.up),
+    links: resolve(n.links),
+    mtime: n.mtime,
+  }));
+}

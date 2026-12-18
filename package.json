@@ -12,7 +12,8 @@
     "test": "vitest run",
     "check:bundle": "node scripts/check-bundle.mjs",
     "check:privacy": "node scripts/privacy-scan.mjs",
-    "demo": "node scripts/make-demo-vault.mjs demo-vault"
+    "demo": "node scripts/make-demo-vault.mjs demo-vault",
+    "harness": "node scripts/build-harness.mjs"
   },
   "keywords": [
     "obsidian",

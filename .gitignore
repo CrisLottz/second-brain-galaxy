@@ -8,3 +8,4 @@ dist/
 .vscode/
 .idea/
 demo-vault/
+dev/harness.js

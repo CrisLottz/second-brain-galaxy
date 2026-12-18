@@ -9,7 +9,7 @@
     "dev": "node esbuild.config.mjs",
     "build": "tsc --noEmit && node esbuild.config.mjs production",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --passWithNoTests",
+    "test": "vitest run",
     "check:bundle": "node scripts/check-bundle.mjs",
     "check:privacy": "node scripts/privacy-scan.mjs",
     "demo": "node scripts/make-demo-vault.mjs demo-vault"

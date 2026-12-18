@@ -1,0 +1,54 @@
+# Checks on every PR and on main: types, tests, the production build, a bundle with no network APIs,
+# and (on this repo only) a scan for secrets and personal data.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Actions are pinned to a commit; Dependabot (.github/dependabot.yml) opens a PR for new versions.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - name: Types
+        run: npm run typecheck
+      - name: Tests
+        run: npm test
+      - name: Production build
+        run: node esbuild.config.mjs production
+      - name: The bundle has no network APIs
+        run: npm run check:bundle
+
+  privacy:
+    if: github.repository == 'CrisLottz/second-brain-galaxy'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: No secrets or personal data in tracked files
+        run: node scripts/privacy-scan.mjs
+        env:
+          PRIVACY_TERMS: ${{ secrets.PRIVACY_TERMS }} # maintainer-only list; empty on forks

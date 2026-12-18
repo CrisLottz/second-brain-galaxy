@@ -1,0 +1,10 @@
+{
+  "id": "second-brain-galaxy",
+  "name": "Second Brain Galaxy",
+  "version": "0.1.0",
+  "minAppVersion": "1.5.0",
+  "description": "Draw your vault as a 3D spiral galaxy: the root note is the core, each hub is a spiral arm and every note is a star placed by its parent links.",
+  "author": "CrisLottz",
+  "authorUrl": "https://github.com/CrisLottz",
+  "isDesktopOnly": true
+}

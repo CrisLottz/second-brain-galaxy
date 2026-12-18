@@ -1,0 +1,38 @@
+{
+  "name": "second-brain-galaxy",
+  "version": "0.1.0",
+  "description": "Obsidian plugin that draws your vault as a 3D spiral galaxy built from its hubs and parent links.",
+  "main": "main.js",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "node esbuild.config.mjs",
+    "build": "tsc --noEmit && node esbuild.config.mjs production",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "check:bundle": "node scripts/check-bundle.mjs",
+    "check:privacy": "node scripts/privacy-scan.mjs",
+    "demo": "node scripts/make-demo-vault.mjs demo-vault"
+  },
+  "keywords": [
+    "obsidian",
+    "obsidian-plugin",
+    "graph",
+    "galaxy",
+    "threejs",
+    "second-brain"
+  ],
+  "author": "CrisLottz",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@types/three": "^0.187.0",
+    "esbuild": "^0.28.2",
+    "obsidian": "^1.16.0",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  }
+}

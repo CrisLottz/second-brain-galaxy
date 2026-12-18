@@ -12,3 +12,7 @@ updates:
     groups:
       dev-dependencies:
         dependency-type: "development"
+    ignore:
+      # The types must match the Node version CI runs (22); bump both together by hand.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]

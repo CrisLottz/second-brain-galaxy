@@ -1,0 +1,12 @@
+/* Second Brain Galaxy — view styles. Colors stay dark on purpose: the galaxy is a night sky in any theme. */
+.sbg-view {
+  position: relative;
+  padding: 0 !important;
+  overflow: hidden;
+  background: #04040a;
+}
+.sbg-view canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

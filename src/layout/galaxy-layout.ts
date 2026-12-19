@@ -1,5 +1,6 @@
 import type { GalaxyModel } from "../model/types";
 import { gaussian, mulberry32, rngFor } from "./random";
+import type { SceneLayout } from "./scene";
 
 /**
  * Places every node of the model in a spiral galaxy. No physics: positions come from the tree and from
@@ -22,10 +23,9 @@ export interface LayoutOptions {
   winding?: number;
 }
 
-export interface GalaxyLayout {
-  /** x, y, z per node (y is up; the disk lies in the x–z plane). Folder nodes get positions too. */
-  positions: Float32Array;
-  radius: number;
+export interface GalaxyLayout extends SceneLayout {
+  kind: "galaxy";
+  /** The disk lies in the x–z plane. */
   winding: number;
   /** Angle where each arm starts, in radians. */
   armAngles: number[];
@@ -128,7 +128,14 @@ export function computeLayout(model: GalaxyModel, options: LayoutOptions = {}): 
     }
   });
 
-  return { positions, radius, winding, armAngles };
+  // Area names sit a third of the way out along their arm, where the arm is clearly its own.
+  const armLabels = new Float32Array(model.arms.length * 3);
+  armAngles.forEach((angle, k) => {
+    const [x, z] = armPoint(angle, 0.34, radius, winding);
+    armLabels.set([x, radius * 0.02, z], k * 3);
+  });
+
+  return { kind: "galaxy", positions, radius, armLabels, winding, armAngles };
 }
 
 /** Radius of a cluster's cloud: grows with the square root of its size, within bounds. */

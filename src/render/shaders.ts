@@ -9,14 +9,17 @@ export const STAR_VERTEX = /* glsl */ `
   attribute float aRecency;
   attribute float aState;   // 0 normal, 1 neighbor of the focused star, 2 focused
   attribute float aDim;     // 1 normal, lower for archived or outdated notes
+  attribute vec3 aNormal;   // brain mode: the surface normal, to dim notes on the far side; zero elsewhere
 
   uniform float uTime;
   uniform float uPixelRatio;
   uniform float uScale;
   uniform float uFocus;     // 1 while a star is focused: the others fade
+  uniform float uHalo;      // glow around each star: wide in the galaxy, tight in the brain
 
   varying vec3 vColor;
   varying float vAlpha;
+  varying float vHalo;
 
   void main() {
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
@@ -25,12 +28,17 @@ export const STAR_VERTEX = /* glsl */ `
 
     float size = aSize * pulse;
     float alpha = twinkle * aDim * (0.75 + aRecency * 0.5);
+    if (dot(aNormal, aNormal) > 0.5) {
+      float facing = dot(normalize(normalMatrix * aNormal), normalize(-mv.xyz));
+      alpha *= mix(0.22, 1.0, smoothstep(-0.25, 0.25, facing));
+    }
     if (aState > 1.5) { size *= 1.8; alpha = 1.5; }
     else if (aState > 0.5) { size *= 1.2; alpha = max(alpha, 1.0); }
     else if (uFocus > 0.5) { alpha *= 0.22; }
 
     vColor = aColor;
     vAlpha = alpha;
+    vHalo = uHalo;
     // Perspective, but capped: zooming in separates stars instead of turning them into balloons.
     gl_PointSize = max(size * uScale * uPixelRatio * clamp(560.0 / -mv.z, 0.6, 5.0), 1.5);
     gl_Position = projectionMatrix * mv;
@@ -40,12 +48,13 @@ export const STAR_VERTEX = /* glsl */ `
 export const STAR_FRAGMENT = /* glsl */ `
   varying vec3 vColor;
   varying float vAlpha;
+  varying float vHalo;
 
   void main() {
     float d = length(gl_PointCoord - 0.5) * 2.0;
     if (d > 1.0) discard;
     float core = exp(-d * d * 22.0);
-    float halo = exp(-d * 4.0) * 0.45;
+    float halo = exp(-d * 4.0) * vHalo;
     vec3 color = mix(vColor, vec3(1.0), core * 0.7);
     gl_FragColor = vec4(color * (core + halo) * vAlpha, 1.0);
   }
@@ -179,5 +188,47 @@ export const SKY_FRAGMENT = /* glsl */ `
       color += vec3(0.7, 0.76, 1.0) * exp(-dist * dist * 9.0) * (h - 0.997) * 160.0;
     }
     gl_FragColor = vec4(color, 1.0);
+  }
+`;
+
+/**
+ * Brain mode: the cortex, cerebellum and brainstem as a cloud of fine points. The far side fades out
+ * (so the shell reads as a solid shape and the notes inside show through), the rim catches a little
+ * light, and the sulci are darker than the crowns of the gyri.
+ */
+export const CORTEX_VERTEX = /* glsl */ `
+  attribute vec3 aNormal;
+  attribute float aShade;
+  uniform float uPixelRatio;
+  uniform float uFocus;
+  varying float vAlpha;
+  varying float vShade;
+
+  void main() {
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    vec3 n = normalize(normalMatrix * aNormal);
+    float facing = dot(n, normalize(-mv.xyz));
+    float front = smoothstep(-0.12, 0.35, facing);
+    float rim = pow(1.0 - abs(facing), 3.0);
+    // A soft light from above and to the left of the camera gives the folds some volume.
+    float light = 0.5 + 0.5 * max(dot(n, normalize(vec3(-0.35, 0.65, 0.7))), 0.0);
+    vAlpha = ((0.04 + 0.96 * front) * (0.5 + 0.5 * aShade) * light + rim * 0.4 * front) * (uFocus > 0.5 ? 0.45 : 1.0);
+    vShade = aShade;
+    gl_PointSize = clamp(uPixelRatio * (0.9 + aShade) * (190.0 / -mv.z), 0.9 * uPixelRatio, 4.5 * uPixelRatio);
+    gl_Position = projectionMatrix * mv;
+  }
+`;
+
+export const CORTEX_FRAGMENT = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uGain;
+  varying float vAlpha;
+  varying float vShade;
+
+  void main() {
+    float d = length(gl_PointCoord - 0.5) * 2.0;
+    if (d > 1.0) discard;
+    float a = exp(-d * d * 3.5);
+    gl_FragColor = vec4(uColor * (0.3 + 0.7 * vShade) * a * vAlpha * uGain, 1.0);
   }
 `;

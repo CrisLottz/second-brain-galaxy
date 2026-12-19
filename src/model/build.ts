@@ -35,6 +35,7 @@ export function buildGalaxyModel(input: VaultNote[], options: ModelOptions = {})
     backlinks: 0,
     degree: 0,
     mtime: n.mtime,
+    brainRegion: n.brainRegion,
   }));
 
   // Parents named in `up` that exist (after exclusions) and are not the note itself, in order.

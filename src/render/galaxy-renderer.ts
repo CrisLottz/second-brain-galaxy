@@ -10,6 +10,7 @@ import {
   LineBasicMaterial,
   LineSegments,
   Mesh,
+  MeshBasicMaterial,
   PerspectiveCamera,
   Points,
   ACESFilmicToneMapping,
@@ -27,13 +28,19 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
-import { armPoint, computeDust, type GalaxyLayout } from "../layout/galaxy-layout";
+import type { BrainLayout } from "../layout/brain-layout";
+import { BRAIN_REGIONS } from "../layout/brain-regions";
+import { brainOccluder, computeCortex } from "../layout/brain-shape";
+import { computeDust, type GalaxyLayout } from "../layout/galaxy-layout";
 import { hashString } from "../layout/random";
+import type { SceneLayout } from "../layout/scene";
 import type { GalaxyModel } from "../model/types";
 import { recency } from "./format";
-import { Hud } from "./hud";
+import { Hud, type HudView, type ViewMode } from "./hud";
 import { CORE_COLOR, DIM_STATUSES, HALO_COLOR, armColor } from "./palette";
 import {
+  CORTEX_FRAGMENT,
+  CORTEX_VERTEX,
   DUST_FRAGMENT,
   DUST_VERTEX,
   HAZE_FRAGMENT,
@@ -47,6 +54,8 @@ import {
 export interface GalaxyCallbacks {
   /** A star was clicked: open its note (in a new tab when `newTab`). */
   onOpen(path: string, newTab: boolean): void;
+  /** The Galaxy / Brain switch was clicked: build the other layout and call setGalaxy with it. */
+  onMode?(mode: ViewMode): void;
 }
 
 export interface GalaxyOptions {
@@ -79,7 +88,8 @@ export class GalaxyRenderer {
   private readonly cleanups: Array<() => void> = [];
 
   private model?: GalaxyModel;
-  private layout?: GalaxyLayout;
+  private layout?: SceneLayout;
+  private readonly skyMesh: Mesh;
   private now = Date.now();
   /** Node index → star index (−1 for folder nodes, which are not drawn). */
   private starOf = new Int32Array(0);
@@ -89,6 +99,7 @@ export class GalaxyRenderer {
   private starMaterial?: ShaderMaterial;
   private dustMaterial?: ShaderMaterial;
   private hazeMaterial?: ShaderMaterial;
+  private cortexMaterial?: ShaderMaterial;
   private globe?: LineSegments;
   private rays?: LineSegments;
 
@@ -128,7 +139,8 @@ export class GalaxyRenderer {
     this.controls.zoomToCursor = true;
     this.controls.addEventListener("start", () => this.pauseRotation());
 
-    this.scene.add(this.sky());
+    this.skyMesh = this.sky();
+    this.scene.add(this.skyMesh);
     this.scene.add(this.galaxy);
 
     this.composer = new EffectComposer(this.renderer);
@@ -140,6 +152,7 @@ export class GalaxyRenderer {
     this.hud = new Hud(container, {
       onPick: (node) => this.select(node, true),
       onClear: () => this.select(-1, false),
+      onMode: (mode) => this.callbacks.onMode?.(mode),
     });
 
     this.resizeObserver = new ResizeObserver(() => this.resize());
@@ -149,9 +162,13 @@ export class GalaxyRenderer {
     this.raf = requestAnimationFrame(this.frame);
   }
 
-  /** Draws (or redraws) the galaxy. The camera is kept, so live updates don't jump. */
-  setGalaxy(model: GalaxyModel, layout: GalaxyLayout, options: GalaxyOptions): void {
+  /**
+   * Draws (or redraws) the vault as a galaxy or a brain, after the layout's kind. The camera is kept, so
+   * live updates don't jump; switching between galaxy and brain starts from that mode's overview.
+   */
+  setGalaxy(model: GalaxyModel, layout: SceneLayout, options: GalaxyOptions): void {
     const firstTime = !this.model;
+    const modeChanged = this.layout !== undefined && this.layout.kind !== layout.kind;
     const keepSelected = this.selected >= 0 ? this.model?.nodes[this.selected]?.id : undefined;
     this.model = model;
     this.layout = layout;
@@ -161,15 +178,22 @@ export class GalaxyRenderer {
     this.focused = -1;
 
     this.clearGalaxy();
-    this.buildHaze(model, layout);
-    this.buildDust(model, layout);
-    this.buildStars(model, layout);
-    this.buildGlobe(layout);
-    this.hud.setModel(model, options.rootTitle);
+    this.applyMode(layout.kind);
+    if (layout.kind === "galaxy") {
+      const galaxy = layout as GalaxyLayout;
+      this.buildHaze(model, galaxy);
+      this.buildDust(model, galaxy);
+      this.buildStars(model, layout);
+      this.buildGlobe(layout);
+    } else {
+      this.buildCortex(layout as BrainLayout);
+      this.buildStars(model, layout);
+    }
+    this.hud.setModel(model, options.rootTitle, hudView(layout));
 
     this.controls.minDistance = layout.radius * 0.04;
     this.controls.maxDistance = layout.radius * 6;
-    if (firstTime) this.resetCamera(false);
+    if (firstTime || modeChanged) this.resetCamera(false);
     if (keepSelected) {
       const again = model.nodes.find((n) => n.id === keepSelected);
       if (again) this.select(again.index, false);
@@ -183,20 +207,30 @@ export class GalaxyRenderer {
     if (node >= 0 && fly && this.layout) {
       const p = this.positionOf(node);
       const direction = this.camera.position.clone().sub(this.controls.target).normalize();
-      const distance = this.layout.radius * 0.6;
+      if (this.layout.kind === "brain") {
+        // Come in from outside the brain, over the note's own patch of surface, never through it.
+        const normals = (this.layout as BrainLayout).normals;
+        const outward = new Vector3(normals[node * 3], normals[node * 3 + 1], normals[node * 3 + 2]);
+        if (outward.lengthSq() === 0) outward.copy(p).setY(p.y + this.layout.radius * 0.5).normalize();
+        direction.multiplyScalar(0.25).add(outward.multiplyScalar(0.75)).normalize();
+      }
+      const distance = this.layout.radius * (this.layout.kind === "brain" ? 1.05 : 0.6);
       this.flyTo(p.clone().add(direction.multiplyScalar(distance)), p);
     }
   }
 
-  /** Back to the starting view over the whole galaxy. */
+  /** Back to the starting view: over the galaxy, or a three-quarter view of the brain. */
   resetCamera(animate = true): void {
     if (!this.layout) return;
     const r = this.layout.radius;
-    const position = new Vector3(0, r * 1.25, r * 1.85);
-    if (animate) this.flyTo(position, new Vector3(0, 0, 0));
+    const brain = this.layout.kind === "brain";
+    // The brain from the right side, a little from the front and above: every lobe in sight.
+    const position = brain ? new Vector3(r * 2.3, r * 0.6, r * 0.85) : new Vector3(0, r * 1.25, r * 1.85);
+    const target = brain ? new Vector3(0, -r * 0.1, 0) : new Vector3(0, 0, 0);
+    if (animate) this.flyTo(position, target);
     else {
       this.camera.position.copy(position);
-      this.controls.target.set(0, 0, 0);
+      this.controls.target.copy(target);
       this.controls.update();
     }
   }
@@ -219,7 +253,16 @@ export class GalaxyRenderer {
 
   // ── Building the scene ────────────────────────────────────────────────────────────────────────
 
-  private buildStars(model: GalaxyModel, layout: GalaxyLayout): void {
+  private applyMode(kind: ViewMode): void {
+    const brain = kind === "brain";
+    this.skyMesh.visible = !brain;
+    this.renderer.setClearColor(brain ? 0x000000 : 0x020208, 1);
+    this.bloom.strength = brain ? 0.55 : 0.75;
+    this.bloom.threshold = brain ? 0.22 : 0.16;
+  }
+
+  private buildStars(model: GalaxyModel, layout: SceneLayout): void {
+    const brain = layout.kind === "brain" ? (layout as BrainLayout) : undefined;
     const drawn = model.nodes.filter((n) => !n.virtual);
     const count = drawn.length;
     this.starOf = new Int32Array(model.nodes.length).fill(-1);
@@ -232,6 +275,7 @@ export class GalaxyRenderer {
     const recencies = new Float32Array(count);
     const states = new Float32Array(count);
     const dims = new Float32Array(count);
+    const normals = new Float32Array(count * 3);
 
     const maxBacklinks = Math.max(1, ...drawn.map((n) => n.backlinks));
     const color = new Color();
@@ -244,7 +288,10 @@ export class GalaxyRenderer {
       const isArmHead = node.depth === 1 && node.region === "arm";
       color.set(isRoot ? CORE_COLOR : node.region === "halo" ? HALO_COLOR : armColor(node.arm));
       if (node.isHub) color.lerp(new Color("#ffffff"), 0.35);
+      // The brain is drawn in white light; each area keeps only a hint of its color.
+      if (brain) color.lerp(new Color("#ffffff"), node.isHub ? 0.75 : 0.55);
       colors.set([color.r, color.g, color.b], s * 3);
+      if (brain) normals.set(brain.normals.subarray(node.index * 3, node.index * 3 + 3), s * 3);
 
       const importance = Math.sqrt(Math.log1p(node.backlinks) / Math.log1p(maxBacklinks));
       let size = 1.1 + 2.6 * importance;
@@ -257,6 +304,9 @@ export class GalaxyRenderer {
       phases[s] = (hashString(node.id) % 1000) / 1000;
       recencies[s] = recency(node.mtime, this.now);
       dims[s] = node.status && DIM_STATUSES.has(node.status) ? 0.4 : node.region === "halo" ? 0.7 : 1;
+      // Notes deep inside the brain (limbic system, thalamus, corpus callosum) shine through it, dimmer.
+      const n3 = brain?.normals.subarray(node.index * 3, node.index * 3 + 3);
+      if (brain && !isRoot && node.region !== "halo" && n3 && n3[0] === 0 && n3[1] === 0 && n3[2] === 0) dims[s] *= 0.62;
     });
 
     const geometry = new BufferGeometry();
@@ -267,6 +317,7 @@ export class GalaxyRenderer {
     geometry.setAttribute("aRecency", new BufferAttribute(recencies, 1));
     geometry.setAttribute("aState", new BufferAttribute(states, 1));
     geometry.setAttribute("aDim", new BufferAttribute(dims, 1));
+    geometry.setAttribute("aNormal", new BufferAttribute(normals, 3));
 
     this.starMaterial = new ShaderMaterial({
       vertexShader: STAR_VERTEX,
@@ -274,11 +325,14 @@ export class GalaxyRenderer {
       uniforms: {
         uTime: { value: 0 },
         uPixelRatio: { value: this.pixelRatio },
-        uScale: { value: 1 },
+        uScale: { value: brain ? 0.8 : 1 },
         uFocus: { value: 0 },
+        uHalo: { value: brain ? 0.2 : 0.45 },
       },
       transparent: true,
       depthWrite: false,
+      // In the brain every note stays visible: those behind the surface are dimmed by the shader instead.
+      depthTest: !brain,
       blending: AdditiveBlending,
     });
     this.starGeometry = geometry;
@@ -286,6 +340,46 @@ export class GalaxyRenderer {
     stars.frustumCulled = false;
     stars.renderOrder = 3;
     this.galaxy.add(stars);
+  }
+
+  /** Brain mode: the point cloud of the cortex, cerebellum and brainstem (the same for every vault). */
+  private buildCortex(layout: BrainLayout): void {
+    const cloud = computeCortex();
+    const positions = new Float32Array(cloud.positions.length);
+    for (let i = 0; i < positions.length; i++) positions[i] = cloud.positions[i] * layout.scale;
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new BufferAttribute(positions, 3));
+    geometry.setAttribute("aNormal", new BufferAttribute(cloud.normals, 3));
+    geometry.setAttribute("aShade", new BufferAttribute(cloud.shades, 1));
+    this.cortexMaterial = new ShaderMaterial({
+      vertexShader: CORTEX_VERTEX,
+      fragmentShader: CORTEX_FRAGMENT,
+      uniforms: {
+        uPixelRatio: { value: this.pixelRatio },
+        uFocus: { value: 0 },
+        uColor: { value: new Color("#dfe5f0") },
+        uGain: { value: 0.6 },
+      },
+      transparent: true,
+      depthWrite: false,
+      blending: AdditiveBlending,
+    });
+    const cortex = new Points(geometry, this.cortexMaterial);
+    cortex.frustumCulled = false;
+    cortex.renderOrder = 2;
+    this.galaxy.add(cortex);
+
+    // Depth only: hides the far side of the cortex behind the near side, like a solid object.
+    const solid = brainOccluder();
+    const scaled = new Float32Array(solid.positions.length);
+    for (let i = 0; i < scaled.length; i++) scaled[i] = solid.positions[i] * layout.scale;
+    const occluderGeometry = new BufferGeometry();
+    occluderGeometry.setAttribute("position", new BufferAttribute(scaled, 3));
+    occluderGeometry.setIndex(new BufferAttribute(solid.indices, 1));
+    const occluder = new Mesh(occluderGeometry, new MeshBasicMaterial({ colorWrite: false, side: DoubleSide }));
+    occluder.renderOrder = 1;
+    occluder.frustumCulled = false;
+    this.galaxy.add(occluder);
   }
 
   private buildDust(model: GalaxyModel, layout: GalaxyLayout): void {
@@ -343,7 +437,7 @@ export class GalaxyRenderer {
   }
 
   /** The wireframe globe at the center, like a planet the galaxy turns around. */
-  private buildGlobe(layout: GalaxyLayout): void {
+  private buildGlobe(layout: SceneLayout): void {
     const r = layout.radius * 0.045;
     const points: number[] = [];
     const segments = 48;
@@ -404,6 +498,7 @@ export class GalaxyRenderer {
     this.starMaterial = undefined;
     this.dustMaterial = undefined;
     this.hazeMaterial = undefined;
+    this.cortexMaterial = undefined;
   }
 
   // ── Focus and rays ────────────────────────────────────────────────────────────────────────────
@@ -425,6 +520,7 @@ export class GalaxyRenderer {
     const focusing = focus >= 0 ? 1 : 0;
     if (this.starMaterial) this.starMaterial.uniforms.uFocus.value = focusing;
     if (this.dustMaterial) this.dustMaterial.uniforms.uFocus.value = focusing;
+    if (this.cortexMaterial) this.cortexMaterial.uniforms.uFocus.value = focusing;
     this.buildRays(focus, neighbors);
   }
 
@@ -437,16 +533,20 @@ export class GalaxyRenderer {
     }
     if (focus < 0 || !this.model || neighbors.length === 0) return;
     const origin = this.positionOf(focus);
-    const source = new Color(this.model.nodes[focus].arm >= 0 ? armColor(this.model.nodes[focus].arm) : CORE_COLOR).lerp(
-      new Color("#ffffff"),
-      0.5,
-    );
+    const brain = this.layout?.kind === "brain";
+    // In the brain, links fire red like the synapses in a scan; in the galaxy they take the area's light.
+    const source = brain
+      ? new Color("#ff6a3d")
+      : new Color(this.model.nodes[focus].arm >= 0 ? armColor(this.model.nodes[focus].arm) : CORE_COLOR).lerp(
+          new Color("#ffffff"),
+          0.5,
+        );
     const positions = new Float32Array(neighbors.length * 6);
     const colors = new Float32Array(neighbors.length * 6);
     neighbors.forEach((n, i) => {
       const target = this.positionOf(n);
       positions.set([origin.x, origin.y, origin.z, target.x, target.y, target.z], i * 6);
-      const end = new Color(armColor(this.model!.nodes[n].arm)).multiplyScalar(0.35);
+      const end = brain ? new Color("#7a1606") : new Color(armColor(this.model!.nodes[n].arm)).multiplyScalar(0.35);
       colors.set([source.r, source.g, source.b, end.r, end.g, end.b], i * 6);
     });
     const geometry = new BufferGeometry();
@@ -457,6 +557,7 @@ export class GalaxyRenderer {
       transparent: true,
       opacity: 0.9,
       depthWrite: false,
+      depthTest: !brain,
       blending: AdditiveBlending,
     });
     this.rays = new LineSegments(geometry, material);
@@ -464,11 +565,20 @@ export class GalaxyRenderer {
     this.galaxy.add(this.rays);
   }
 
-  /** Area names sit a third of the way out along their arm, where the arm is clearly its own. */
+  /** Where the layout put the area's name: along its arm in the galaxy, just above its region in the brain. */
   private armLabelPosition(head: number): Vector3 {
     const arm = this.model!.nodes[head].arm;
-    const [x, z] = armPoint(this.layout!.armAngles[arm], 0.34, this.layout!.radius, this.layout!.winding);
-    return new Vector3(x, this.layout!.radius * 0.02, z);
+    const p = this.layout!.armLabels;
+    return new Vector3(p[arm * 3], p[arm * 3 + 1], p[arm * 3 + 2]);
+  }
+
+  /** Brain mode: the note sits on the far side of the surface from the camera. */
+  private facesAway(node: number): boolean {
+    if (this.layout?.kind !== "brain") return false;
+    const normals = (this.layout as BrainLayout).normals;
+    const p = this.positionOf(node);
+    const eye = this.camera.position;
+    return normals[node * 3] * (eye.x - p.x) + normals[node * 3 + 1] * (eye.y - p.y) + normals[node * 3 + 2] * (eye.z - p.z) < 0;
   }
 
   private positionOf(node: number): Vector3 {
@@ -531,14 +641,21 @@ export class GalaxyRenderer {
     const sizes = (this.starGeometry.getAttribute("aSize") as BufferAttribute).array as Float32Array;
     const width = this.renderer.domElement.clientWidth;
     const height = this.renderer.domElement.clientHeight;
+    const normals = this.layout?.kind === "brain" ? (this.starGeometry.getAttribute("aNormal") as BufferAttribute).array : undefined;
+    const eye = this.camera.position;
     let best = -1;
     let bestDistance = Infinity;
     for (let s = 0; s < this.nodeOfStar.length; s++) {
-      this.scratch.set(positions[s * 3], positions[s * 3 + 1], positions[s * 3 + 2]).project(this.camera);
+      const px = positions[s * 3];
+      const py = positions[s * 3 + 1];
+      const pz = positions[s * 3 + 2];
+      this.scratch.set(px, py, pz).project(this.camera);
       if (this.scratch.z > 1) continue;
       const x = (this.scratch.x * 0.5 + 0.5) * width;
       const y = (-this.scratch.y * 0.5 + 0.5) * height;
-      const d = Math.hypot(x - this.pointer.x, y - this.pointer.y);
+      let d = Math.hypot(x - this.pointer.x, y - this.pointer.y);
+      // In the brain, a note on the far side loses to one facing you at the same spot.
+      if (normals && normals[s * 3] * (eye.x - px) + normals[s * 3 + 1] * (eye.y - py) + normals[s * 3 + 2] * (eye.z - pz) < 0) d += 8;
       const reach = Math.max(9, sizes[s] * 1.5);
       if (d < reach && d < bestDistance) {
         bestDistance = d;
@@ -631,6 +748,7 @@ export class GalaxyRenderer {
       let opacity = 1;
       if (label.kind === "cluster") opacity = smoothstep(radius * 1.3, radius * 0.55, distance);
       else if (label.kind === "arm") opacity = 0.9;
+      if (label.kind !== "root" && this.facesAway(label.node)) opacity *= 0.25;
       if (this.focused >= 0 && label.node !== this.focused && label.kind !== "root") opacity *= 0.35;
       label.el.style.opacity = opacity.toFixed(2);
       label.el.style.transform = `translate(-50%, -50%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
@@ -646,6 +764,20 @@ export class GalaxyRenderer {
       this.hud.showTooltip(null, 0, 0, this.now);
     }
   }
+}
+
+/** Brain mode: each arm's region above its name, and each note's region in the tooltip. */
+function hudView(layout: SceneLayout): HudView {
+  if (layout.kind !== "brain") return { mode: "galaxy" };
+  const brain = layout as BrainLayout;
+  return {
+    mode: "brain",
+    armSubtitles: brain.armRegions.map((p) => BRAIN_REGIONS[p.region].name),
+    regionOf: (node) => {
+      const region = brain.nodeRegions[node];
+      return region ? BRAIN_REGIONS[region].name : undefined;
+    },
+  };
 }
 
 function smoothstep(edge0: number, edge1: number, x: number): number {

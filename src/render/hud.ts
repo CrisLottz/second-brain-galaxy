@@ -9,10 +9,28 @@ export interface Label {
   el: HTMLElement;
 }
 
+export type ViewMode = "galaxy" | "brain";
+
 export interface HudCallbacks {
   onPick(node: number): void;
   onClear(): void;
+  /** The Galaxy / Brain switch was clicked. */
+  onMode(mode: ViewMode): void;
 }
+
+/** What the labels and the tooltip say beyond the model itself. */
+export interface HudView {
+  mode: ViewMode;
+  /** Brain mode: the region of each arm ("Frontal lobe"), shown above its name. */
+  armSubtitles?: string[];
+  /** Brain mode: the region a node sits in, for the tooltip. */
+  regionOf?: (node: number) => string | undefined;
+}
+
+const TAGLINES: Record<ViewMode, string> = {
+  galaxy: "Every note a star. Every link a ray.",
+  brain: "Every note a neuron. Every link a synapse.",
+};
 
 /**
  * The DOM layer over the canvas: search box, labels, tooltip, stats and key hints.
@@ -26,6 +44,9 @@ export class Hud {
   private labelLayer: HTMLElement;
   private tooltip: HTMLElement;
   private stats: HTMLElement;
+  private tagline: HTMLElement;
+  private modeButtons = new Map<ViewMode, HTMLButtonElement>();
+  private view: HudView = { mode: "galaxy" };
   private model?: GalaxyModel;
   private matches: number[] = [];
   private active = -1;
@@ -44,8 +65,19 @@ export class Hud {
     this.stats = el("div", "sbg-stats", this.root);
     this.tooltip = el("div", "sbg-tooltip", this.root);
 
+    const modes = el("div", "sbg-modes", this.root);
+    for (const [mode, text] of [["galaxy", "Galaxy"], ["brain", "Brain"]] as const) {
+      const button = el("button", "sbg-mode", modes);
+      button.type = "button";
+      button.textContent = text;
+      button.addEventListener("click", () => {
+        if (mode !== this.view.mode) callbacks.onMode(mode);
+      });
+      this.modeButtons.set(mode, button);
+    }
+
     const footer = el("div", "sbg-footer", this.root);
-    el("div", "sbg-tagline", footer).textContent = "Every note a star. Every link a ray.";
+    this.tagline = el("div", "sbg-tagline", footer);
     const keys = el("div", "sbg-keys", footer);
     for (const [key, action] of [
       ["Drag", "orbit"],
@@ -64,26 +96,43 @@ export class Hud {
     this.search.addEventListener("input", () => this.updateResults());
     this.search.addEventListener("keydown", (event) => this.onSearchKey(event));
     this.search.addEventListener("blur", () => window.setTimeout(() => this.hideResults(), 150));
+    this.setMode("galaxy");
   }
 
-  setModel(model: GalaxyModel, rootTitle: string): void {
+  setMode(mode: ViewMode): void {
+    this.root.classList.toggle("sbg-brain", mode === "brain");
+    this.tagline.textContent = TAGLINES[mode];
+    for (const [m, button] of this.modeButtons) {
+      button.classList.toggle("is-active", m === mode);
+      button.setAttribute("aria-pressed", String(m === mode));
+    }
+  }
+
+  setModel(model: GalaxyModel, rootTitle: string, view: HudView = { mode: "galaxy" }): void {
     this.model = model;
+    this.view = view;
+    this.setMode(view.mode);
     this.labelLayer.replaceChildren();
     this.labels = [];
 
-    const add = (node: number, kind: Label["kind"], text: string) => {
+    const add = (node: number, kind: Label["kind"], text: string, sub?: string) => {
       const label = el("div", `sbg-label sbg-label-${kind}`, this.labelLayer);
-      label.textContent = text;
+      if (sub) el("div", "sbg-label-sub", label).textContent = sub;
+      el("div", "sbg-label-text", label).textContent = text;
       this.labels.push({ node, kind, el: label });
     };
+    const brain = view.mode === "brain";
     add(model.root, "root", rootTitle);
-    model.arms.forEach((arm) => add(arm.head, "arm", arm.name));
+    model.arms.forEach((arm, k) => add(arm.head, "arm", arm.name, view.armSubtitles?.[k]));
     for (const node of model.nodes) {
-      if (node.depth >= 2 && node.children.length >= 3 && node.region === "arm") add(node.index, "cluster", node.title);
+      if (node.depth >= 2 && node.children.length >= 3 && node.region === "arm") {
+        add(node.index, "cluster", node.title, brain ? node.type : undefined);
+      }
     }
 
     const notes = model.nodes.filter((n) => !n.virtual).length;
-    this.stats.textContent = `${notes} notes · ${model.edges.length} links · ${model.arms.length} arms`;
+    const groups = brain ? "areas" : "arms";
+    this.stats.textContent = `${notes} notes · ${model.edges.length} links · ${model.arms.length} ${groups}`;
     this.updateResults();
   }
 
@@ -100,10 +149,14 @@ export class Hud {
     el("div", "sbg-tooltip-meta", this.tooltip).textContent = node.mtime
       ? `${links} · edited ${timeAgo(node.mtime, now)}`
       : links;
-    const area = node.arm >= 0 ? this.model.arms[node.arm]?.name : node.region === "halo" ? "Outside the galaxy" : "Core";
+    const brain = this.view.mode === "brain";
+    const outside = brain ? "Loose thought" : "Outside the galaxy";
+    const area = node.arm >= 0 ? this.model.arms[node.arm]?.name : node.region === "halo" ? outside : "Core";
+    const region = this.view.regionOf?.(node.index);
     if (area) {
       const areaEl = el("div", "sbg-tooltip-area", this.tooltip);
-      areaEl.textContent = area;
+      // An area's note says both; a note outside the areas (inbox, system) just says where it sits.
+      areaEl.textContent = region ? (node.arm >= 0 ? `${area} · ${region}` : region) : area;
       areaEl.style.color = armColor(node.arm);
     }
 

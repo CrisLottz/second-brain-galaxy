@@ -1,7 +1,7 @@
 {
   "name": "second-brain-galaxy",
   "version": "0.1.0",
-  "description": "Obsidian plugin that draws your vault as a 3D spiral galaxy built from its hubs and parent links.",
+  "description": "Obsidian plugin that draws your vault in 3D as a spiral galaxy or a brain, built from its hubs and parent links.",
   "main": "main.js",
   "type": "module",
   "private": true,

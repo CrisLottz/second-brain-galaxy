@@ -12,6 +12,8 @@ export interface VaultNote {
   links: string[];
   /** Last modification time, ms since epoch. */
   mtime: number;
+  /** Frontmatter `brain_region`: the brain region a hub chooses in brain mode (see brain-regions). */
+  brainRegion?: string;
 }
 
 export type Grouping = "auto" | "hubs" | "folders";
@@ -53,6 +55,8 @@ export interface GalaxyNode {
   /** Distinct notes linked either way, including `up`. */
   degree: number;
   mtime: number;
+  /** The note's `brain_region`, if it has one. */
+  brainRegion?: string;
 }
 
 export interface GalaxyArm {

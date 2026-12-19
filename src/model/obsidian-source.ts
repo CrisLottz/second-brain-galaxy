@@ -24,6 +24,7 @@ export function readVault(app: App, parentProperty = "up"): VaultNote[] {
       up: parentPaths(app, file, cache, frontmatter, parentProperty),
       links,
       mtime: file.stat.mtime,
+      brainRegion: text(frontmatter.brain_region),
     };
   });
 }

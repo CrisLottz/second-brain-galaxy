@@ -1,0 +1,123 @@
+# Publishes a release when a version is tagged, the way Obsidian installs a plugin: main.js,
+# manifest.json and styles.css attached to a release whose tag is the manifest's version (0.1.0,
+# no "v": Obsidian looks the release up by that version), with their SHA-256. The notes are the
+# version's section of CHANGELOG.md. scripts/release-notes.mjs stops it, and nothing is published,
+# if the tag, manifest.json, package.json and versions.json disagree or the changelog has no
+# section for the version.
+#
+# Two jobs, so the build, which runs the dependencies' install scripts, never holds a token that
+# can write: only `publish` can, and it builds nothing. A pull request that changes this workflow
+# or the notes script runs `build` alone and keeps the files as a run artifact.
+name: Release
+
+on:
+  push:
+    tags: ["[0-9]+.[0-9]+.[0-9]+"]
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - scripts/release-notes.mjs
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      # Actions are pinned to a commit; Dependabot (.github/dependabot.yml) opens a PR for new versions.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Version
+        id: version
+        run: |
+          # A tag is the version; a pull request checks the manifest's.
+          if [ "$GITHUB_REF_TYPE" = tag ]; then version="$GITHUB_REF_NAME"; else version=$(node -p "require('./manifest.json').version"); fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Check the version and write the notes
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: node scripts/release-notes.mjs "$VERSION" dist
+
+      - run: npm ci
+      - name: Types
+        run: npm run typecheck
+      - name: Tests
+        run: npm test
+      - name: Production build
+        run: node esbuild.config.mjs production
+      - name: The bundle has no network APIs
+        run: npm run check:bundle
+
+      - name: Files and SHA-256
+        run: |
+          cp main.js manifest.json styles.css dist/
+          cd dist
+          sha256sum main.js manifest.json styles.css > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: dist
+
+      - name: Publish the release
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          {
+            cat notes.md
+            cat <<'EOF'
+
+          ## Install
+
+          Desktop only (it needs WebGL). The plugin is not in Obsidian's community store yet.
+
+          1. Download `main.js`, `manifest.json` and `styles.css` below.
+          2. Put them in `<your vault>/.obsidian/plugins/second-brain-galaxy/`.
+          3. Reload Obsidian and enable **Second Brain Galaxy** in *Settings → Community plugins*.
+
+          SHA-256 of the files (also in `SHA256SUMS.txt`):
+
+          ```
+          EOF
+            cat SHA256SUMS.txt
+            echo '```'
+          } > body.md
+          files="main.js manifest.json styles.css SHA256SUMS.txt"
+          if gh release view "$TAG" --repo "$REPO" > /dev/null 2>&1; then
+            gh release upload "$TAG" $files --clobber --repo "$REPO"
+            gh release edit "$TAG" --title "$(cat title.txt)" --notes-file body.md --repo "$REPO"
+          else
+            gh release create "$TAG" $files --verify-tag \
+              --title "$(cat title.txt)" --notes-file body.md --repo "$REPO"
+          fi

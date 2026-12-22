@@ -1,0 +1,26 @@
+# Changelog
+
+What changed in each version of Second Brain Galaxy, newest first. The commits hold the detail.
+
+Versions are `MAJOR.MINOR.PATCH`. Each one is a GitHub release tagged with the bare version (`0.1.0`, no `v`), because Obsidian finds a plugin's files by the version in its manifest.
+
+## Unreleased
+
+## 0.1.0 — 2026-12-22 · Galaxy and brain
+
+The first release.
+
+- **Galaxy view** (#1, #4): the vault in 3D as a spiral galaxy.
+  - The root note is the core, each area hub a spiral arm, its sub-hubs and projects star clusters along the arm, and every note a star placed by its parent links.
+  - There are no physics: a note sits in the same place every time, and adding a note doesn't move the other clusters.
+  - Hover a note and rays light up to everything it links to. Search finds a note and flies to it.
+- **Vault model** (#3):
+  - It reads only Obsidian's metadata cache (frontmatter, resolved links, modification times), never the notes' text.
+  - The parent property is configurable (`up` by default), and notes that never reach the root float in a halo.
+- **Brain view** (#7): the same vault drawn as a brain.
+  - Each area lives in the region whose job it resembles: work in the frontal lobe, knowledge in the temporal lobe, personal life in the limbic system. The region is picked from keywords in English or Spanish.
+  - A Galaxy / Brain switch and commands open either view, and the choice is saved.
+- **No network, nothing personal** (#1, #5, #6):
+  - CI fails if the bundle can reach the network and scans the repository for secrets and personal data.
+  - Every image comes from a fictitious demo vault that the repository generates.
+- **Releases** (#8): tagging a version publishes `main.js`, `manifest.json` and `styles.css` with their SHA-256, the files Obsidian installs.

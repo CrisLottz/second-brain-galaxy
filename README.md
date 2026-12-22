@@ -86,7 +86,15 @@ The view follows your edits live. When you leave it alone, it rotates slowly. In
 
 ## Install
 
-The plugin is not in Obsidian's community store yet. To try it, build it from source:
+The plugin is not in Obsidian's community store yet. Install it from a release:
+
+1. Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/CrisLottz/second-brain-galaxy/releases/latest). Its notes list each file's SHA-256.
+2. Put them in `<your vault>/.obsidian/plugins/second-brain-galaxy/`.
+3. Reload Obsidian and enable **Second Brain Galaxy** in *Settings → Community plugins*.
+
+Desktop only (it needs WebGL). What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
+
+To build it from source instead:
 
 ```bash
 git clone https://github.com/CrisLottz/second-brain-galaxy.git
@@ -95,7 +103,7 @@ npm ci
 npm run build
 ```
 
-Then copy `main.js`, `manifest.json` and `styles.css` into `<your vault>/.obsidian/plugins/second-brain-galaxy/`, reload Obsidian, and enable **Second Brain Galaxy** in *Settings → Community plugins*. Desktop only (it needs WebGL).
+Then copy the same three files from the repository folder into the plugin folder above.
 
 ## Develop
 

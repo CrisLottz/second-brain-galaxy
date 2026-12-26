@@ -1,3 +1,4 @@
+import { isTopic, ownNotes } from "../model/own-notes";
 import type { GalaxyModel } from "../model/types";
 
 /**
@@ -10,30 +11,71 @@ import type { GalaxyModel } from "../model/types";
 export interface SynopticTree {
   /** The root and, when some notes have no path to it, the "not connected" group. */
   roots: number[];
-  /** Children per entry: those with children of their own first, then the rest, in folder order. */
+  /** Children per entry: sub-hubs first, then notes with children of their own, then the rest, in folder order. */
   children: number[][];
+  /** The entry each one hangs from; −1 for the roots and for what is not on the chart. */
+  parents: number[];
+  /** Levels below the root; −1 for the "not connected" group and its notes. */
+  levels: number[];
   /** The entry of the "not connected" group: one past the last node, so it never clashes with a note. */
   loose: number;
   /** Levels below the root, counting only what the tree holds. */
   depth: number;
 }
 
-/** The model's tree as the chart draws it. With `keep`, only those nodes; the caller includes their ancestors. */
+/** The entry that gathers a hub's own notes. It depends only on the hub, so filtering the chart doesn't move it. */
+export function ownGroup(tree: Pick<SynopticTree, "loose">, hub: number): number {
+  return tree.loose + 1 + hub;
+}
+
+/** The hub whose own notes an entry gathers, or −1 when the entry is something else. */
+export function hubOfGroup(tree: Pick<SynopticTree, "loose">, entry: number): number {
+  return entry > tree.loose ? entry - tree.loose - 1 : -1;
+}
+
+/**
+ * The model's tree as the chart draws it. With `keep`, only those nodes; the caller includes their ancestors.
+ *
+ * A hub with sub-hubs and many notes of its own gets one more entry, after the sub-hubs, that gathers those
+ * notes: side by side they would all look like topics of the same rank.
+ */
 export function synopticTree(model: GalaxyModel, keep?: ReadonlySet<number>): SynopticTree {
   const { nodes } = model;
   const kept = (v: number) => !keep || keep.has(v);
   const branchesFirst = (list: number[]) => {
     const visible = list.filter(kept);
-    const branches = visible.filter((v) => nodes[v].children.length > 0);
-    return [...branches, ...visible.filter((v) => nodes[v].children.length === 0)];
+    const rank = (v: number) => (isTopic(nodes[v]) ? 0 : nodes[v].children.length > 0 ? 1 : 2);
+    return [0, 1, 2].flatMap((r) => visible.filter((v) => rank(v) === r));
   };
   const loose = nodes.length;
   const children = nodes.map((n) => branchesFirst(n.children));
   children.push(branchesFirst(nodes.filter((n) => n.depth < 0).map((n) => n.index)));
+  for (const node of nodes) {
+    const own = branchesFirst(ownNotes(model, node));
+    children.push(own); // at ownGroup(node)
+    if (own.length === 0) continue;
+    const gathered = new Set(own);
+    children[node.index] = [...children[node.index].filter((v) => !gathered.has(v)), ownGroup({ loose }, node.index)];
+  }
   const roots = kept(model.root) ? [model.root] : [];
   if (children[loose].length > 0) roots.push(loose);
-  const depth = nodes.reduce((max, n) => (kept(n.index) ? Math.max(max, n.depth) : max), 0);
-  return { roots, children, loose, depth };
+
+  const parents = children.map(() => -1);
+  const levels = children.map(() => -1);
+  for (const v of children[loose]) parents[v] = loose;
+  let depth = 0;
+  const queue = roots.filter((r) => r !== loose);
+  for (const r of queue) levels[r] = 0;
+  for (let q = 0; q < queue.length; q++) {
+    const v = queue[q];
+    depth = Math.max(depth, levels[v]);
+    for (const c of children[v]) {
+      parents[c] = v;
+      levels[c] = levels[v] + 1;
+      queue.push(c);
+    }
+  }
+  return { roots, children, parents, levels, loose, depth };
 }
 
 /** The nodes in `marked` and everything above them: what "only marked notes" leaves on the chart. */

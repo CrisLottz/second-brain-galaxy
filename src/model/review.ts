@@ -1,3 +1,4 @@
+import { isTopic, ownNotes } from "./own-notes";
 import type { GalaxyModel, GalaxyNode } from "./types";
 
 /**
@@ -6,7 +7,7 @@ import type { GalaxyModel, GalaxyNode } from "./types";
  * They are suggestions to look at, not errors to obey: a hub can be small on purpose, and a colleague's
  * note links to work more than to people. Pure and deterministic, like the model.
  */
-export type IssueKind = "disconnected" | "redundant" | "unlisted" | "sparse" | "crowded" | "elsewhere";
+export type IssueKind = "disconnected" | "redundant" | "unlisted" | "sparse" | "crowded" | "mixed" | "elsewhere";
 
 /** From the most to the least serious: a note with several issues takes the color of the first one. */
 export const ISSUE_KINDS: readonly IssueKind[] = [
@@ -15,6 +16,7 @@ export const ISSUE_KINDS: readonly IssueKind[] = [
   "unlisted",
   "sparse",
   "crowded",
+  "mixed",
   "elsewhere",
 ];
 
@@ -118,6 +120,15 @@ function hubSize(model: GalaxyModel, node: GalaxyNode, count: number): Issue | u
   }
   if (count > CROWDED_HUB) {
     return { kind: "crowded", text: `${count} notes hang directly from this hub. Some may share a topic worth its own hub.` };
+  }
+  const own = ownNotes(model, node).length;
+  if (own > 0) {
+    const topics = node.children.filter((c) => isTopic(model.nodes[c])).length;
+    const beside = topics === 1 ? "its only sub-hub" : `its ${topics} sub-hubs`;
+    return {
+      kind: "mixed",
+      text: `${own} notes hang directly from it, beside ${beside}. Move each one into a sub-hub, or give them one of their own.`,
+    };
   }
   return undefined;
 }

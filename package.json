@@ -10,6 +10,7 @@
     "build": "tsc --noEmit && node esbuild.config.mjs production",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "lint": "node lint/node_modules/eslint/bin/eslint.js --config lint/eslint.config.mjs --max-warnings 0 src manifest.json package.json LICENSE",
     "check:bundle": "node scripts/check-bundle.mjs",
     "check:privacy": "node scripts/privacy-scan.mjs",
     "demo": "node scripts/make-demo-vault.mjs demo-vault",

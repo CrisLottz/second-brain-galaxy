@@ -52,9 +52,9 @@ export function computeBrainLayout(model: GalaxyModel, scale = SCALE): BrainLayo
   const { nodes } = model;
   const positions = new Float32Array(nodes.length * 3);
   const normals = new Float32Array(nodes.length * 3);
-  const nodeRegions: Array<BrainRegionId | undefined> = new Array(nodes.length).fill(undefined);
+  const nodeRegions = new Array<BrainRegionId | undefined>(nodes.length).fill(undefined);
   const sideOf = new Int8Array(nodes.length).fill(1);
-  const spots: Array<Spot | undefined> = new Array(nodes.length);
+  const spots = new Array<Spot | undefined>(nodes.length);
   const armRegions = assignArmRegions(model);
   const armLabels = new Float32Array(model.arms.length * 3);
 

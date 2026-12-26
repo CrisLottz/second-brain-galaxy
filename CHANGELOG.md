@@ -6,6 +6,10 @@ Versions are `MAJOR.MINOR.PATCH`. Each one is a GitHub release tagged with the b
 
 ## Unreleased
 
+- **Fixed**: moved to its own window, a view kept building its parts in the main window's document (#23).
+- **Fixed**: `main.js` carries Three.js's license notice (#22).
+- **Obsidian's linter** for community plugins runs in CI, with no errors or warnings (#23).
+
 ## 0.3.0 — 2026-12-26 · Topics stand out
 
 - **Synoptic view: topics stand out from notes** (#18, #19).

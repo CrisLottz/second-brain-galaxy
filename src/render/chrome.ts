@@ -12,17 +12,23 @@ export const VIEW_MODES: ReadonlyArray<{ mode: ViewMode; name: string }> = [
   { mode: "synoptic", name: "Synoptic" },
 ];
 
+/** Creates an element in its parent's document, so a view moved to its own window keeps working. */
 export function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   cls: string,
   parent: HTMLElement,
   text?: string,
 ): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
+  const node = parent.ownerDocument.createElement(tag);
   if (cls) node.className = cls;
   if (text !== undefined) node.textContent = text;
   parent.appendChild(node);
   return node;
+}
+
+/** The same for the parts of a drawing. */
+export function svgEl<K extends keyof SVGElementTagNameMap>(tag: K, parent: Element): SVGElementTagNameMap[K] {
+  return parent.appendChild(parent.ownerDocument.createElementNS("http://www.w3.org/2000/svg", tag));
 }
 
 /** The Galaxy / Brain / Synoptic switch. */

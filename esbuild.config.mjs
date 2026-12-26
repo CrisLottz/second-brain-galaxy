@@ -3,7 +3,7 @@
 // Set OBSIDIAN_PLUGIN_DIR to also copy the build into a vault's .obsidian/plugins/vaultscapes folder.
 import esbuild from "esbuild";
 import { builtinModules } from "node:module";
-import { copyFileSync, mkdirSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const production = process.argv[2] === "production";
@@ -20,6 +20,14 @@ const copyToVault = {
     });
   },
 };
+
+// Three.js is the only library in the bundle, and its MIT license asks for its notice in every copy.
+const credits = `/*!
+Vaultscapes (MIT) · https://github.com/CrisLottz/vaultscapes
+It includes Three.js · https://threejs.org
+
+${readFileSync("node_modules/three/LICENSE", "utf8").trim()}
+*/`;
 
 const context = await esbuild.context({
   entryPoints: ["src/main.ts"],
@@ -40,6 +48,7 @@ const context = await esbuild.context({
   minify: production,
   treeShaking: true,
   legalComments: "none",
+  banner: { js: credits },
   outfile: "main.js",
   plugins: [copyToVault],
 });

@@ -200,7 +200,8 @@ Then copy the same three files from the repository folder into the plugin folder
 | `npm run dev` | rebuild on every change; with `OBSIDIAN_PLUGIN_DIR` set, it also copies the build into that plugin folder |
 | `npm run build` | type check and production build |
 | `npm test` | model, layout and helper tests (Vitest) |
-| `npm run check:bundle` | fails if the bundle can reach the network |
+| `npm run check:bundle` | fails if the bundle can reach the network or lost Three.js's license notice |
+| `npm run lint` | Obsidian's linter for community plugins, with its recommended rules (first `npm ci --prefix lint`) |
 | `npm run demo` | writes the fictitious demo vault to `demo-vault/` |
 | `npm run harness` + `node scripts/serve-harness.mjs` | the view in a browser with the demo vault, at `http://127.0.0.1:5179/dev/` (`?mode=brain` or `?mode=synoptic` for the others, `&theme=dark` for the chalkboard) |
 
@@ -235,4 +236,4 @@ Layout:
 
 ## License
 
-MIT
+MIT. The plugin includes [Three.js](https://threejs.org) (MIT, © three.js authors); its notice is at the top of `main.js`.

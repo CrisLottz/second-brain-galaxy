@@ -6,7 +6,7 @@ updates:
     schedule:
       interval: "monthly"
   - package-ecosystem: "npm"
-    directory: "/"
+    directories: ["/", "/lint"]
     schedule:
       interval: "monthly"
     groups:

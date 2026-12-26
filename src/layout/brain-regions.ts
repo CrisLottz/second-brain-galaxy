@@ -173,7 +173,7 @@ export function assignArmRegions(model: GalaxyModel): ArmPlacement[] {
   const size = model.arms.map((arm) => countDescendants(model, arm.head));
   const order = model.arms.map((_, k) => k).sort((a, b) => size[b] - size[a] || a - b);
   const taken = new Map<BrainRegionId, number>();
-  const result: ArmPlacement[] = new Array(model.arms.length);
+  const result = new Array<ArmPlacement>(model.arms.length);
 
   const take = (k: number, region: BrainRegionId) => {
     const share = taken.get(region) ?? 0;

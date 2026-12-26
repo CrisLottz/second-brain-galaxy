@@ -6,7 +6,9 @@ Versions are `MAJOR.MINOR.PATCH`. Each one is a GitHub release tagged with the b
 
 ## Unreleased
 
-- **Synoptic view: topics stand out from notes** (#18).
+## 0.3.0 — 2026-12-26 · Topics stand out
+
+- **Synoptic view: topics stand out from notes** (#18, #19).
   - Hubs are drawn heavier than the notes beside them.
   - A hub with sub-hubs and more than 5 notes of its own gathers those notes under one brace, *Loose notes*, after the sub-hubs.
   - The review has a seventh mark, *Hub with loose notes*, for the hubs that mix both.

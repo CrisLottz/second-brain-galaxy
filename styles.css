@@ -1,8 +1,10 @@
 /* Vaultscapes — view styles. The galaxy and the brain are dark in any theme, so their colors are fixed;
    the synoptic chart, at the end, is paper in a light theme and a chalkboard in a dark one. */
+.workspace-leaf-content .view-content.sbg-view {
+  padding: 0;
+}
 .sbg-view {
   position: relative;
-  padding: 0 !important;
   overflow: hidden;
   background: #020208;
 }
@@ -11,7 +13,7 @@
   inset: 0;
   outline: none;
   overflow: hidden;
-  font-family: var(--font-monospace, ui-monospace, "SFMono-Regular", Consolas, monospace);
+  font-family: var(--font-monospace, "SFMono-Regular", Consolas, monospace);
   color: #e8e6f4;
 }
 .sbg-stage canvas {

@@ -6,7 +6,7 @@ updates:
     schedule:
       interval: "monthly"
   - package-ecosystem: "npm"
-    directories: ["/", "/lint"]
+    directory: "/"
     schedule:
       interval: "monthly"
     groups:
@@ -16,3 +16,14 @@ updates:
       # The types must match the Node version CI runs (22); bump both together by hand.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+  - package-ecosystem: "npm"
+    directory: "/lint"
+    schedule:
+      interval: "monthly"
+    groups:
+      lint:
+        patterns: ["*"]
+    ignore:
+      # typescript-eslint has no support for TypeScript 7 yet, which is why the linter lives apart.
+      - dependency-name: "typescript"
+        versions: [">=7"]

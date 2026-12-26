@@ -4,10 +4,10 @@
   "description": "Obsidian's linter, apart from the plugin's own packages because it needs TypeScript 5 or 6.",
   "type": "module",
   "devDependencies": {
-    "eslint": "^9.39.0",
+    "eslint": "^10.17.0",
     "eslint-plugin-obsidianmd": "^0.6.0",
     "obsidian": "^1.16.0",
-    "typescript": "^5.9.0",
+    "typescript": "^6.0.3",
     "typescript-eslint": "^8.70.1"
   }
 }

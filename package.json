@@ -1,6 +1,6 @@
 {
   "name": "vaultscapes",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Obsidian plugin that draws your vault as a 3D galaxy, a brain or a synoptic chart, built from its hubs and parent links.",
   "main": "main.js",
   "type": "module",

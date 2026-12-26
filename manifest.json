@@ -1,8 +1,8 @@
 {
   "id": "vaultscapes",
   "name": "Vaultscapes - Second Brain Visualizer",
-  "version": "0.3.1",
-  "minAppVersion": "1.5.0",
+  "version": "0.3.2",
+  "minAppVersion": "1.7.2",
   "description": "Draw your vault as a 3D galaxy, a brain or a synoptic chart: every note placed by its parent links, with a review of the weak spots in your hierarchy.",
   "author": "CrisLottz",
   "authorUrl": "https://github.com/CrisLottz",

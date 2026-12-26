@@ -30,7 +30,7 @@ const app = document.getElementById("app") as HTMLElement;
 
 const root = model.nodes[model.root];
 const rootTitle = window.__galaxyTitle ?? (model.mode === "hubs" ? root.title : "Demo vault");
-const callbacks = { onOpen: (path: string) => console.log("open", path), onMode: draw };
+const callbacks = { onOpen: (path: string) => console.debug("open", path), onMode: draw };
 
 function draw(mode: ViewMode): void {
   const started = performance.now();
@@ -48,7 +48,7 @@ function draw(mode: ViewMode): void {
     scene.setGalaxy(model, mode === "brain" ? computeBrainLayout(model) : computeLayout(model), { rootTitle });
     window.__view = scene;
   }
-  console.log(`${mode} drawn in ${Math.round(performance.now() - started)} ms`);
+  console.debug(`${mode} drawn in ${Math.round(performance.now() - started)} ms`);
 }
 draw(VIEW_MODES.find((v) => v.mode === params.get("mode"))?.mode ?? "galaxy");
 

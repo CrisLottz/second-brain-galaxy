@@ -111,7 +111,7 @@ jobs:
 
           ## Install
 
-          Desktop only (it needs WebGL). The plugin is not in Obsidian's community store yet.
+          Desktop only (it needs WebGL). The easiest way is [Obsidian's community directory](https://community.obsidian.md/plugins/vaultscapes). To install it by hand:
 
           1. Download `main.js`, `manifest.json` and `styles.css` below.
           2. Put them in `<your vault>/.obsidian/plugins/vaultscapes/`.

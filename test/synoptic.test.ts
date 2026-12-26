@@ -3,6 +3,8 @@ import {
   SYNOPTIC_METRICS,
   bracePath,
   computeSynoptic,
+  hubOfGroup,
+  ownGroup,
   synopticTree,
   titleY,
   withAncestors,
@@ -26,7 +28,7 @@ const at = (model: ReturnType<typeof small>, path: string) => model.nodes.findIn
 const width = () => 100;
 
 describe("the chart's tree", () => {
-  it("puts notes with children first and the rest after, in folder order", () => {
+  it("puts sub-hubs first and the rest after, in folder order", () => {
     const model = small();
     const tree = synopticTree(model);
     const names = tree.children[at(model, "a/hub_a.md")].map((v) => model.nodes[v].path);
@@ -56,6 +58,61 @@ describe("the chart's tree", () => {
   });
 });
 
+describe("a hub with sub-hubs and many notes of its own", () => {
+  /** root → hub_c → one sub-hub, `own` notes and, last by name, a note with a note under it. */
+  const mixed = (own: number) =>
+    buildGalaxyModel([
+      note("root.md", { type: "hub" }),
+      note("c/hub_c.md", { type: "hub", up: ["root.md"] }),
+      note("d/hub_d.md", { type: "hub", up: ["root.md"] }),
+      ...Array.from({ length: own - 1 }, (_, i) => note(`c/own${i}.md`, { up: ["c/hub_c.md"] })),
+      note("c/z_thick.md", { up: ["c/hub_c.md"] }),
+      note("c/z_thick_part.md", { up: ["c/z_thick.md"] }),
+      note("c/sub/hub_sub.md", { type: "hub", up: ["c/hub_c.md"] }),
+      note("c/sub/deep.md", { up: ["c/sub/hub_sub.md"] }),
+    ]);
+
+  it("gathers them after the sub-hubs, one level lower", () => {
+    const model = mixed(6);
+    const tree = synopticTree(model);
+    const hub = at(model, "c/hub_c.md");
+    const group = ownGroup(tree, hub);
+    expect(hubOfGroup(tree, group)).toBe(hub);
+    expect(tree.children[hub]).toEqual([at(model, "c/sub/hub_sub.md"), group]);
+    expect(tree.children[group].map((v) => model.nodes[v].path)).toEqual([
+      "c/z_thick.md",
+      "c/own0.md",
+      "c/own1.md",
+      "c/own2.md",
+      "c/own3.md",
+      "c/own4.md",
+    ]);
+    const own = at(model, "c/own0.md");
+    expect(tree.parents[own]).toBe(group);
+    expect(tree.parents[group]).toBe(hub);
+    expect(tree.levels[own]).toBe(3);
+    expect(tree.levels[at(model, "c/z_thick_part.md")]).toBe(4);
+    expect(tree.depth).toBe(4);
+  });
+
+  it("leaves a few of them beside the sub-hubs, below them", () => {
+    const model = mixed(5);
+    const tree = synopticTree(model);
+    const names = tree.children[at(model, "c/hub_c.md")].map((v) => model.nodes[v]?.path);
+    expect(names.slice(0, 2)).toEqual(["c/sub/hub_sub.md", "c/z_thick.md"]);
+    expect(names).toHaveLength(6);
+  });
+
+  it("keeps the group when the chart is filtered down to one of them", () => {
+    const model = mixed(6);
+    const own = at(model, "c/own3.md");
+    const hub = at(model, "c/hub_c.md");
+    const tree = synopticTree(model, withAncestors(model, [own]));
+    expect(tree.children[hub]).toEqual([ownGroup(tree, hub)]);
+    expect(tree.children[ownGroup(tree, hub)]).toEqual([own]);
+  });
+});
+
 describe("the brace layout", () => {
   it("shows only what is under open braces", () => {
     const model = small();
@@ -73,7 +130,9 @@ describe("the brace layout", () => {
     const model = buildGalaxyModel(demoNotes());
     const tree = synopticTree(model);
     const layout = computeSynoptic(tree, () => true, width);
-    expect(layout.entries.length).toBe(model.nodes.length + 1);
+    const groups = tree.children.filter((list, v) => hubOfGroup(tree, v) >= 0 && list.length > 0).length;
+    expect(groups).toBeGreaterThan(0);
+    expect(layout.entries.length).toBe(model.nodes.length + 1 + groups);
     for (const entry of layout.entries) {
       expect(entry.y - entry.height / 2).toBeGreaterThanOrEqual(entry.top - 0.001);
       expect(entry.y + entry.height / 2).toBeLessThanOrEqual(entry.bottom + 0.001);

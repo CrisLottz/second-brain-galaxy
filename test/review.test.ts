@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { demoVaultNotes, generateDemoVault } from "../scripts/demo-vault.mjs";
 import { buildGalaxyModel } from "../src/model/build";
+import { MIXED_HUB } from "../src/model/own-notes";
 import { CROWDED_HUB, reviewTree, type IssueKind } from "../src/model/review";
 import type { VaultNote } from "../src/model/types";
 import { note } from "./fixtures";
@@ -91,6 +92,26 @@ describe("reviewTree", () => {
     expect(issues(notes)).toEqual({ "empty/hub_empty.md": ["sparse"], "big/hub_big.md": ["crowded"] });
   });
 
+  it("marks a hub whose own notes hide its sub-hubs, and only then", () => {
+    const withOwn = (count: number, subHub: boolean) => {
+      const own = Array.from({ length: count }, (_, i) => note(`c/own${i}.md`, { up: ["c/hub_c.md"] }));
+      const inside = [1, 2, 3].map((i) => note(`c/s/s${i}.md`, { up: ["c/s/hub_s.md"] }));
+      const sub = note("c/s/hub_s.md", { type: "hub", up: ["c/hub_c.md"], links: inside.map((n) => n.path) });
+      const beside = subHub ? [sub, ...inside] : [];
+      const links = [...own.map((n) => n.path), ...(subHub ? [sub.path] : [])];
+      return [
+        ...edit(healthy(), "root.md", { links: ["a/hub_a.md", "b/hub_b.md", "c/hub_c.md"] }),
+        note("c/hub_c.md", { type: "hub", up: ["root.md"], links }),
+        ...own,
+        ...beside,
+      ];
+    };
+    expect(issues(withOwn(MIXED_HUB + 1, true))).toEqual({ "c/hub_c.md": ["mixed"] });
+    expect(textOf(withOwn(MIXED_HUB + 1, true), "c/hub_c.md")).toContain("6 notes hang directly from it, beside its only sub-hub");
+    expect(issues(withOwn(MIXED_HUB, true))).toEqual({});
+    expect(issues(withOwn(MIXED_HUB + 1, false))).toEqual({});
+  });
+
   it("marks a note that links mostly to another area, unless a second parent already says so", () => {
     const links = ["b/b1.md", "b/b2.md", "b/b3.md", "b/b4.md"];
     const notes = edit(healthy(), "a/a1.md", { links });
@@ -109,7 +130,7 @@ describe("reviewTree", () => {
   it("finds every flaw planted in the demo vault", () => {
     const { notes } = generateDemoVault({ today: "2026-12-18", flaws: true });
     const { counts } = reviewTree(buildGalaxyModel(demoVaultNotes(notes)));
-    expect(counts).toEqual({ disconnected: 2, redundant: 5, unlisted: 3, sparse: 2, crowded: 7, elsewhere: 1 });
+    expect(counts).toEqual({ disconnected: 2, redundant: 5, unlisted: 3, sparse: 2, crowded: 7, mixed: 2, elsewhere: 1 });
   });
 });
 

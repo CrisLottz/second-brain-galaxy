@@ -116,9 +116,11 @@ Sub-hubs are clusters on their area's region, alternating hemispheres; deeper no
 
 The same tree, from left to right: the root, a brace, its areas, a brace, their hubs, and so on. It starts open down to the hubs of each area; a closed brace says how many notes it holds and how many of them are marked. Titles of open braces stay on screen while you scroll through what they hold.
 
+Hubs are heavier than notes, so the topics of a level stand out. When a hub has sub-hubs and more than 5 notes of its own, those notes go together under **Loose notes**, after the sub-hubs: side by side, they would all look equally important.
+
 A note with two parents is drawn under the first one that reaches the root, says **also in …** next to its title, and shows a dotted line to the other parent when you point at it.
 
-The **Review** panel marks six kinds of weak spots, each in its color. Point at a marked note to read what is wrong and what would fix it.
+The **Review** panel marks seven kinds of weak spots, each in its color. Point at a marked note to read what is wrong and what would fix it.
 
 | Mark | What it means |
 |---|---|
@@ -127,6 +129,7 @@ The **Review** panel marks six kinds of weak spots, each in its color. Point at 
 | Not listed | it names a parent, but that parent doesn't link back to it |
 | Almost empty hub | a `type: hub` note with two notes or fewer |
 | Crowded hub | a hub with more than 30 notes directly under it |
+| Hub with loose notes | a hub with sub-hubs and more than 5 notes of its own beside them. A hub that is already crowded gets only that mark |
 | Linked elsewhere | at least 70% of its links (four or more, not counting hubs, logs and its own parents and children) go to one other area |
 
 They are hints, not errors: a hub can be small on purpose. Click a mark in the panel to hide it, or tick **Only marked notes** to leave only those notes and the path to each. The plugin never changes a note: you fix it, and the chart updates.

@@ -282,6 +282,7 @@
   --sbg-unlisted: #f5dc4e;
   --sbg-sparse: #95cbf4;
   --sbg-crowded: #cbb2f4;
+  --sbg-mixed: #7fd3c6;
   --sbg-elsewhere: #a3dd95;
   position: absolute;
   inset: 0;
@@ -305,6 +306,7 @@
   --sbg-unlisted: #7d6c0c;
   --sbg-sparse: #2b6795;
   --sbg-crowded: #674a9c;
+  --sbg-mixed: #17706a;
   --sbg-elsewhere: #37713a;
 }
 
@@ -536,17 +538,22 @@
   font-size: 13px;
   font-weight: 400;
 }
-.sbg-level-0 {
-  font-size: 21px;
-  font-weight: 650;
-}
 .sbg-level-1 {
-  font-size: 16px;
+  font-size: 14px;
+}
+/* Hubs weigh more than the notes beside them, so the topics of a level stand out. */
+.sbg-row.is-hub {
   font-weight: 600;
 }
-.sbg-level-2 {
+.sbg-level-1.is-hub {
+  font-size: 16px;
+}
+.sbg-level-2.is-hub {
   font-size: 14px;
-  font-weight: 550;
+}
+.sbg-row.sbg-level-0 {
+  font-size: 21px;
+  font-weight: 650;
 }
 .sbg-name {
   box-sizing: border-box;
@@ -571,6 +578,11 @@
   color: var(--sbg-muted);
   font-size: 16px;
   font-weight: 600;
+}
+/* A hub's own notes, gathered after its sub-hubs: a group, not a note. */
+.sbg-row.is-own .sbg-name {
+  color: var(--sbg-muted);
+  font-style: italic;
 }
 .sbg-row.is-selected .sbg-name {
   outline: 2px solid var(--sbg-ink);

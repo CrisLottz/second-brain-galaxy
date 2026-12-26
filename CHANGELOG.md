@@ -6,6 +6,11 @@ Versions are `MAJOR.MINOR.PATCH`. Each one is a GitHub release tagged with the b
 
 ## Unreleased
 
+- **Synoptic view: topics stand out from notes** (#18).
+  - Hubs are drawn heavier than the notes beside them.
+  - A hub with sub-hubs and more than 5 notes of its own gathers those notes under one brace, *Loose notes*, after the sub-hubs.
+  - The review has a seventh mark, *Hub with loose notes*, for the hubs that mix both.
+
 ## 0.2.0 — 2026-12-26 · New name and synoptic view
 
 - **Synoptic view** (#10, #13): the vault as a chart of braces, from the root to every note.

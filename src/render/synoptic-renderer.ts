@@ -2,6 +2,8 @@ import {
   SYNOPTIC_METRICS,
   bracePath,
   computeSynoptic,
+  hubOfGroup,
+  ownGroup,
   synopticTree,
   titleY,
   withAncestors,
@@ -9,8 +11,9 @@ import {
   type SynopticLayout,
   type SynopticTree,
 } from "../layout/synoptic-layout";
+import { MIXED_HUB, isTopic } from "../model/own-notes";
 import { ISSUE_KINDS, reviewTree, type Issue, type IssueKind, type Review } from "../model/review";
-import type { GalaxyModel, GalaxyNode } from "../model/types";
+import type { GalaxyModel } from "../model/types";
 import { ModeSwitch, SearchBox, el, type ViewMode } from "./chrome";
 import { timeAgo } from "./format";
 import { DIM_STATUSES } from "./palette";
@@ -33,16 +36,21 @@ const ISSUE_INFO: Record<IssueKind, { name: string; hint: string }> = {
   unlisted: { name: "Not listed", hint: "Its parent doesn't link back to it" },
   sparse: { name: "Almost empty hub", hint: "Two notes or fewer" },
   crowded: { name: "Crowded hub", hint: "More than 30 notes directly under it" },
+  mixed: { name: "Hub with loose notes", hint: `Has sub-hubs and more than ${MIXED_HUB} notes of its own` },
   elsewhere: { name: "Linked elsewhere", hint: "Most of its links go to another area" },
 };
 
 const LOOSE_ID = "group:/not-connected";
 const LOOSE_TITLE = "Not connected";
+/** The entry that gathers a hub's own notes when it also has sub-hubs. */
+const OWN_ID = "group:/own/";
+const OWN_TITLE = "Loose notes";
 /** Sub-hubs are visible and closed: the whole outline of the vault in a screen or two. */
 const START_LEVEL = 2;
 
-/** Title fonts by depth; the last one repeats. They must match .sbg-row in styles.css. */
-const FONTS = ["650 21px", "600 16px", "550 14px", "400 13px"];
+/** Title fonts by depth; the last one repeats. Hubs weigh more than notes. They must match .sbg-row in styles.css. */
+const HUB_FONTS = ["650 21px", "600 16px", "600 14px", "600 13px"];
+const NOTE_FONTS = ["650 21px", "400 14px", "400 13px"];
 const SMALL_FONT = "400 11px";
 /** An open title longer than this is cut, so one long name can't push a whole column away. */
 const MAX_OPEN_TITLE = 300;
@@ -84,7 +92,9 @@ export class SynopticRenderer {
 
   private model?: GalaxyModel;
   private review?: Review;
+  /** What the chart shows, and the same tree without the "only marked notes" filter. */
   private tree?: SynopticTree;
+  private whole?: SynopticTree;
   private layout?: SynopticLayout;
   private rootTitle = "";
   private now = Date.now();
@@ -193,6 +203,7 @@ export class SynopticRenderer {
     this.rootTitle = options.rootTitle;
     this.now = options.now ?? Date.now();
     this.review = reviewTree(model);
+    this.whole = synopticTree(model);
     this.hovered = -1;
     this.selected = selectedId === undefined ? -1 : this.indexOf(selectedId);
     if (firstTime) this.open = this.openToLevel(START_LEVEL);
@@ -269,7 +280,8 @@ export class SynopticRenderer {
   private rebuild(): void {
     const { model } = this;
     if (!model) return;
-    const tree = synopticTree(model, this.keep());
+    const keep = this.keep();
+    const tree = keep || !this.whole ? synopticTree(model, keep) : this.whole;
     this.tree = tree;
     this.countInside(tree);
     this.layout = computeSynoptic(
@@ -305,7 +317,7 @@ export class SynopticRenderer {
     const visit = (v: number): void => {
       for (const c of tree.children[v]) {
         visit(c);
-        this.inside[v] += this.inside[c] + (this.model?.nodes[c].virtual ? 0 : 1);
+        this.inside[v] += this.inside[c] + (this.model?.nodes[c]?.path ? 1 : 0);
         this.markedInside[v] += this.markedInside[c] + (this.issuesOf(c).length > 0 ? 1 : 0);
       }
     };
@@ -369,7 +381,7 @@ export class SynopticRenderer {
     const info = this.model?.nodes[node];
     const open = entry.braceX !== undefined;
     const row = document.createElement("div");
-    row.className = `sbg-row sbg-level-${Math.min(depth, FONTS.length - 1)}`;
+    row.className = `sbg-row sbg-level-${Math.min(depth, 3)}`;
     row.id = this.rowId(node);
     row.dataset.node = String(node);
     row.style.height = `${entry.height}px`;
@@ -377,6 +389,8 @@ export class SynopticRenderer {
     row.setAttribute("aria-level", String(depth + 1));
     if (this.hasChildren(node)) row.setAttribute("aria-expanded", String(open));
     if (node === this.tree?.loose) row.classList.add("is-group");
+    else if (!info) row.classList.add("is-own");
+    else if (isTopic(info)) row.classList.add("is-hub");
     if (info?.status && DIM_STATUSES.has(info.status)) row.classList.add("is-dim");
 
     const name = el("span", "sbg-name", row, this.titleOf(node));
@@ -552,12 +566,19 @@ export class SynopticRenderer {
   // ── The tree, by id ───────────────────────────────────────────────────────────────────────────
 
   private idOf(node: number): string {
-    return this.model?.nodes[node]?.id ?? LOOSE_ID;
+    const { model, whole } = this;
+    if (!model || !whole) return LOOSE_ID;
+    const hub = hubOfGroup(whole, node);
+    return hub >= 0 ? OWN_ID + model.nodes[hub].id : (model.nodes[node]?.id ?? LOOSE_ID);
   }
 
   private indexOf(id: string): number {
-    if (!this.model) return -1;
-    return id === LOOSE_ID ? this.model.nodes.length : this.model.nodes.findIndex((n) => n.id === id);
+    const { model, whole } = this;
+    if (!model || !whole) return -1;
+    if (id === LOOSE_ID) return whole.loose;
+    const isGroup = id.startsWith(OWN_ID);
+    const node = model.nodes.findIndex((n) => n.id === (isGroup ? id.slice(OWN_ID.length) : id));
+    return isGroup && node >= 0 ? ownGroup(whole, node) : node;
   }
 
   private rowId(node: number): string {
@@ -567,18 +588,16 @@ export class SynopticRenderer {
   private titleOf(node: number): string {
     if (!this.model) return "";
     if (node === this.model.root) return this.rootTitle;
-    return this.model.nodes[node]?.title ?? LOOSE_TITLE;
+    return this.model.nodes[node]?.title ?? (node === this.whole?.loose ? LOOSE_TITLE : OWN_TITLE);
   }
 
   private hasChildren(node: number): boolean {
     return (this.tree?.children[node]?.length ?? 0) > 0;
   }
 
-  /** The entry a node hangs from on the chart: its parent, or the "not connected" group. */
+  /** The entry a node hangs from on the chart: its parent, or the group that gathers it. */
   private parentOf(node: number): number {
-    const info: GalaxyNode | undefined = this.model?.nodes[node];
-    if (!info || !this.model) return -1;
-    return info.depth < 0 ? this.model.nodes.length : info.parent;
+    return this.whole?.parents[node] ?? -1;
   }
 
   private otherParents(node: number): number[] {
@@ -594,17 +613,19 @@ export class SynopticRenderer {
 
   private openToLevel(level: number): Set<string> {
     const open = new Set<string>();
-    for (const n of this.model?.nodes ?? []) if (n.children.length > 0 && n.depth >= 0 && n.depth < level) open.add(n.id);
-    // The group of loose notes sits beside the root, and it is usually short.
+    this.whole?.levels.forEach((depth, v) => {
+      if (depth >= 0 && depth < level && this.whole?.children[v].length) open.add(this.idOf(v));
+    });
+    // The group of notes with no path to the root sits beside the root, and it is usually short.
     if (level > 0) open.add(LOOSE_ID);
     return open;
   }
 
   private isAtLevel(level: number): boolean {
-    if (!this.model || !this.tree) return false;
-    return this.model.nodes.every((n) => {
-      if (n.depth < 0 || !this.hasChildren(n.index)) return true;
-      return this.open.has(n.id) === n.depth < level;
+    if (!this.tree) return false;
+    return this.tree.levels.every((depth, v) => {
+      if (depth < 0 || !this.hasChildren(v)) return true;
+      return this.open.has(this.idOf(v)) === depth < level;
     });
   }
 
@@ -623,14 +644,20 @@ export class SynopticRenderer {
 
   /** Width of everything on a title's row; it must follow buildRow and the .sbg-row styles. */
   private measure(node: number, depth: number, open: boolean): number {
-    const font = node === this.tree?.loose ? FONTS[1] : FONTS[Math.min(depth, FONTS.length - 1)];
-    const title = this.textWidth(this.titleOf(node), font);
+    const title = this.textWidth(this.titleOf(node), this.fontOf(node, depth));
     let width = (open ? Math.min(title, MAX_OPEN_TITLE) : title) + TITLE_PADDING;
     width += Math.max(0, this.issuesOf(node).length - 1) * DOT_WIDTH;
     const also = this.alsoText(node);
     if (also) width += PART_GAP + this.textWidth(also, SMALL_FONT);
     if (this.hasChildren(node) && !open) width += PART_GAP + 14 + this.textWidth(this.foldText(node), SMALL_FONT);
     return Math.ceil(width);
+  }
+
+  private fontOf(node: number, depth: number): string {
+    if (node === this.tree?.loose) return HUB_FONTS[1];
+    const info = this.model?.nodes[node];
+    const fonts = info && isTopic(info) ? HUB_FONTS : NOTE_FONTS;
+    return `${info ? "" : "italic "}${fonts[Math.min(depth, fonts.length - 1)]}`;
   }
 
   private textWidth(text: string, font: string): number {

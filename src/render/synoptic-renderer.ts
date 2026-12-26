@@ -14,7 +14,7 @@ import {
 import { MIXED_HUB, isTopic } from "../model/own-notes";
 import { ISSUE_KINDS, reviewTree, type Issue, type IssueKind, type Review } from "../model/review";
 import type { GalaxyModel } from "../model/types";
-import { ModeSwitch, SearchBox, el, type ViewMode } from "./chrome";
+import { ModeSwitch, SearchBox, el, svgEl, type ViewMode } from "./chrome";
 import { timeAgo } from "./format";
 import { DIM_STATUSES } from "./palette";
 
@@ -64,7 +64,6 @@ const MIN_SCALE = 0.2;
 const MAX_SCALE = 2;
 /** Rows this far outside the screen are drawn too, so scrolling never shows a gap. */
 const OVERSCAN = 400;
-const SVG_NS = "http://www.w3.org/2000/svg";
 
 /**
  * The synoptic view: the vault as a chart of braces, in plain DOM and SVG so its text stays sharp.
@@ -87,7 +86,7 @@ export class SynopticRenderer {
   private readonly zoomLabel: HTMLElement;
   private readonly tooltip: HTMLElement;
   private readonly resizeObserver: ResizeObserver;
-  private readonly pen = document.createElement("canvas").getContext("2d") as CanvasRenderingContext2D;
+  private readonly pen: CanvasRenderingContext2D;
   private readonly textWidths = new Map<string, number>();
 
   private model?: GalaxyModel;
@@ -126,6 +125,8 @@ export class SynopticRenderer {
     private readonly container: HTMLElement,
     private readonly callbacks: SynopticCallbacks,
   ) {
+    const page = container.ownerDocument;
+    this.pen = page.createElement("canvas").getContext("2d") as CanvasRenderingContext2D;
     this.root = el("div", "sbg-synoptic", container);
 
     const top = el("div", "sbg-bar sbg-bar-top", this.root);
@@ -148,18 +149,16 @@ export class SynopticRenderer {
     this.scroller.setAttribute("aria-label", "Vault as a synoptic chart");
     this.sizer = el("div", "sbg-sizer", this.scroller);
     this.sheet = el("div", "sbg-sheet", this.sizer);
-    const svg = document.createElementNS(SVG_NS, "svg");
+    const svg = svgEl("svg", this.sheet);
     svg.setAttribute("class", "sbg-ink");
     svg.setAttribute("aria-hidden", "true");
-    this.sheet.appendChild(svg);
-    this.braceLayer = svg.appendChild(document.createElementNS(SVG_NS, "g"));
+    this.braceLayer = svgEl("g", svg);
     this.rowLayer = el("div", "sbg-rows", this.sheet);
     // Dotted lines run over the titles they cross, so they need their own layer on top.
-    const over = document.createElementNS(SVG_NS, "svg");
+    const over = svgEl("svg", this.sheet);
     over.setAttribute("class", "sbg-ink");
     over.setAttribute("aria-hidden", "true");
-    this.sheet.appendChild(over);
-    this.linkLayer = over.appendChild(document.createElementNS(SVG_NS, "g"));
+    this.linkLayer = svgEl("g", over);
     this.panel = el("aside", "sbg-panel", body);
     this.panel.setAttribute("aria-label", "Review");
 
@@ -188,7 +187,7 @@ export class SynopticRenderer {
     this.resizeObserver = new ResizeObserver(() => this.schedulePaint());
     this.resizeObserver.observe(this.scroller);
     // A theme font may arrive after the first drawing; the columns depend on its widths.
-    void document.fonts.ready.then(() => {
+    void page.fonts.ready.then(() => {
       if (this.disposed || !this.model) return;
       this.textWidths.clear();
       this.rebuild();
@@ -269,7 +268,7 @@ export class SynopticRenderer {
 
   dispose(): void {
     this.disposed = true;
-    cancelAnimationFrame(this.raf);
+    window.cancelAnimationFrame(this.raf);
     this.resizeObserver.disconnect();
     this.root.remove();
     this.container.remove();
@@ -326,7 +325,7 @@ export class SynopticRenderer {
 
   /** Draws the rows and braces on screen, slides open titles into view and drops what scrolled away. */
   private paint(): void {
-    cancelAnimationFrame(this.raf);
+    window.cancelAnimationFrame(this.raf);
     this.raf = 0;
     const { layout } = this;
     // A hidden tab has no size: everything would count as off screen.
@@ -365,7 +364,7 @@ export class SynopticRenderer {
   }
 
   private schedulePaint(): void {
-    if (this.raf === 0) this.raf = requestAnimationFrame(() => this.paint());
+    if (this.raf === 0) this.raf = window.requestAnimationFrame(() => this.paint());
   }
 
   private dropRow(node: number): void {
@@ -380,7 +379,7 @@ export class SynopticRenderer {
     const { node, depth } = entry;
     const info = this.model?.nodes[node];
     const open = entry.braceX !== undefined;
-    const row = document.createElement("div");
+    const row = this.container.ownerDocument.createElement("div");
     row.className = `sbg-row sbg-level-${Math.min(depth, 3)}`;
     row.id = this.rowId(node);
     row.dataset.node = String(node);
@@ -424,11 +423,10 @@ export class SynopticRenderer {
     if (!paths) {
       // A wide invisible stroke under the ink makes a thin brace easy to click.
       paths = ["sbg-brace-hit", `sbg-brace sbg-brace-${Math.min(entry.depth, 3)}`].map((cls) => {
-        const path = document.createElementNS(SVG_NS, "path");
+        const path = svgEl("path", this.braceLayer);
         path.setAttribute("class", cls);
         path.dataset.node = String(entry.node);
         path.dataset.act = "fold";
-        this.braceLayer.appendChild(path);
         return path;
       });
       this.braces.set(entry.node, paths);
@@ -456,10 +454,9 @@ export class SynopticRenderer {
       const targetY = this.shownY.get(target) ?? to.y;
       const y1 = targetY + (y0 > targetY ? 1 : -1) * (to.height / 2 - 2);
       const bend = Math.min(130, Math.max(40, Math.abs(y1 - y0) * 0.35));
-      const path = document.createElementNS(SVG_NS, "path");
+      const path = svgEl("path", this.linkLayer);
       path.setAttribute("class", "sbg-other-parent");
       path.setAttribute("d", `M${x0} ${y0}C${x0 - bend} ${y0} ${x1} ${y1 + (y0 > y1 ? bend : -bend)} ${x1} ${y1}`);
-      this.linkLayer.appendChild(path);
     }
   }
 

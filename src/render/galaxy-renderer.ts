@@ -160,7 +160,7 @@ export class GalaxyRenderer {
     this.resizeObserver.observe(container);
     this.listen();
     this.resize();
-    this.raf = requestAnimationFrame(this.frame);
+    this.raf = window.requestAnimationFrame(this.frame);
   }
 
   /**
@@ -237,7 +237,7 @@ export class GalaxyRenderer {
   }
 
   dispose(): void {
-    cancelAnimationFrame(this.raf);
+    window.cancelAnimationFrame(this.raf);
     window.clearTimeout(this.idleTimer);
     this.resizeObserver.disconnect();
     for (const cleanup of this.cleanups) cleanup();
@@ -699,7 +699,7 @@ export class GalaxyRenderer {
   // ── Frame loop ────────────────────────────────────────────────────────────────────────────────
 
   private frame = (): void => {
-    this.raf = requestAnimationFrame(this.frame);
+    this.raf = window.requestAnimationFrame(this.frame);
     // A hidden tab has no size: skip the work, keep the loop.
     if (!this.model || this.container.clientWidth === 0) return;
 
@@ -741,10 +741,9 @@ export class GalaxyRenderer {
       const p = label.kind === "arm" ? this.armLabelPosition(label.node) : this.positionOf(label.node);
       const distance = this.camera.position.distanceTo(p);
       this.scratch.copy(p).project(this.camera);
-      if (this.scratch.z > 1 || Math.abs(this.scratch.x) > 1.2 || Math.abs(this.scratch.y) > 1.2) {
-        label.el.style.opacity = "0";
-        continue;
-      }
+      const away = this.scratch.z > 1 || Math.abs(this.scratch.x) > 1.2 || Math.abs(this.scratch.y) > 1.2;
+      label.el.classList.toggle("is-away", away);
+      if (away) continue;
       const x = (this.scratch.x * 0.5 + 0.5) * width;
       const y = (-this.scratch.y * 0.5 + 0.5) * height;
       let opacity = 1;

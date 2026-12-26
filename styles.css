@@ -38,6 +38,10 @@
   text-shadow: 0 0 6px rgba(0, 0, 0, 0.9);
   will-change: transform, opacity;
 }
+/* Behind the camera or off the screen. */
+.sbg-label.is-away {
+  visibility: hidden;
+}
 .sbg-label-root {
   margin-top: -34px;
   font-family: "Cormorant Garamond", "Playfair Display", Georgia, "Times New Roman", serif;

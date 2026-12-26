@@ -1,4 +1,5 @@
 # Checks on every PR and on main: types, tests, the production build, a bundle with no network APIs,
+# Obsidian's linter for community plugins,
 # and (on this repo only) a scan for secrets and personal data.
 name: CI
 
@@ -32,8 +33,10 @@ jobs:
         run: npm test
       - name: Production build
         run: node esbuild.config.mjs production
-      - name: The bundle has no network APIs
+      - name: The bundle has no network APIs and credits Three.js
         run: npm run check:bundle
+      - name: Obsidian's linter
+        run: npm ci --prefix lint && npm run lint
 
   privacy:
     if: github.repository == 'CrisLottz/vaultscapes'

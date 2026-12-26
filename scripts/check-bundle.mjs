@@ -1,4 +1,5 @@
-// Fails when the built main.js contains any API that can reach the network.
+// Fails when the built main.js contains any API that can reach the network, or lost the license
+// notice of Three.js, which has to travel with every copy.
 // The plugin promises to read only vault metadata and never send anything anywhere;
 // this check makes that promise verifiable instead of a claim. Run after `npm run build`.
 import { readFileSync } from "node:fs";
@@ -34,4 +35,8 @@ if (found) {
   console.log(`\n${found} network API use(s) found. The plugin must not reach the network.`);
   process.exit(1);
 }
-console.log(`Bundle check clean: no network APIs in ${file} (${(code.length / 1024).toFixed(0)} KiB).`);
+if (!code.includes("three.js authors") || !code.includes("Permission is hereby granted")) {
+  console.log(`${file} has no license notice for Three.js. See the banner in esbuild.config.mjs.`);
+  process.exit(1);
+}
+console.log(`Bundle check clean: Three.js credited and no network APIs in ${file} (${(code.length / 1024).toFixed(0)} KiB).`);

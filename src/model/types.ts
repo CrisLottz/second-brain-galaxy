@@ -8,6 +8,8 @@ export interface VaultNote {
   status?: string;
   /** Paths of the parent notes listed in `up`, in frontmatter order, already resolved to files. */
   up: string[];
+  /** Link targets in `up` that match no note, as written: a renamed or deleted parent. */
+  brokenUp?: string[];
   /** Paths of the notes this one links to (body and frontmatter), resolved and unique. */
   links: string[];
   /** Last modification time, ms since epoch. */
@@ -42,6 +44,10 @@ export interface GalaxyNode {
   status?: string;
   /** Parent in the galaxy tree; -1 for the root and for halo notes. */
   parent: number;
+  /** Every parent in `up` that exists, in order; the tree uses only one of them (`parent`). */
+  parents: number[];
+  /** Parents in `up` that match no note, as written. */
+  brokenUp: string[];
   children: number[];
   /** 0 for the root, 1 for arm heads and core notes, and so on; -1 for halo notes. */
   depth: number;
@@ -54,6 +60,8 @@ export interface GalaxyNode {
   backlinks: number;
   /** Distinct notes linked either way, including `up`. */
   degree: number;
+  /** Notes this one links to, body and frontmatter (not counting `up`, unless it is also linked). */
+  linksTo: number[];
   mtime: number;
   /** The note's `brain_region`, if it has one. */
   brainRegion?: string;

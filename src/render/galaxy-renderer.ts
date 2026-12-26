@@ -35,8 +35,9 @@ import { computeDust, type GalaxyLayout } from "../layout/galaxy-layout";
 import { hashString } from "../layout/random";
 import type { SceneLayout } from "../layout/scene";
 import type { GalaxyModel } from "../model/types";
+import type { SceneMode, ViewMode } from "./chrome";
 import { recency } from "./format";
-import { Hud, type HudView, type ViewMode } from "./hud";
+import { Hud, type HudView } from "./hud";
 import { CORE_COLOR, DIM_STATUSES, HALO_COLOR, armColor } from "./palette";
 import {
   CORTEX_FRAGMENT,
@@ -54,7 +55,7 @@ import {
 export interface GalaxyCallbacks {
   /** A star was clicked: open its note (in a new tab when `newTab`). */
   onOpen(path: string, newTab: boolean): void;
-  /** The Galaxy / Brain switch was clicked: build the other layout and call setGalaxy with it. */
+  /** Another view was picked in the switch: build its layout and call setGalaxy, or swap the renderer. */
   onMode?(mode: ViewMode): void;
 }
 
@@ -249,11 +250,12 @@ export class GalaxyRenderer {
     this.renderer.forceContextLoss();
     this.renderer.domElement.remove();
     this.hud.root.remove();
+    this.container.remove();
   }
 
   // ── Building the scene ────────────────────────────────────────────────────────────────────────
 
-  private applyMode(kind: ViewMode): void {
+  private applyMode(kind: SceneMode): void {
     const brain = kind === "brain";
     this.skyMesh.visible = !brain;
     this.renderer.setClearColor(brain ? 0x000000 : 0x020208, 1);
@@ -622,12 +624,12 @@ export class GalaxyRenderer {
       else this.select(-1, false);
     });
     on(this.container, "keydown", (event) => {
-      if (event.target === this.hud.search) return;
+      if (event.target === this.hud.search.input) return;
       if (event.key === "/") {
         event.preventDefault();
-        this.hud.focusSearch();
+        this.hud.search.focus();
       } else if (event.key === "Escape") {
-        this.hud.clearSearch();
+        this.hud.search.clear();
         if (this.selected >= 0) this.select(-1, false);
         else this.resetCamera(true);
       }

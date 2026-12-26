@@ -6,6 +6,13 @@ Versions are `MAJOR.MINOR.PATCH`. Each one is a GitHub release tagged with the b
 
 ## Unreleased
 
+- **Synoptic view** (#10, #13): the vault as a chart of braces, from the root to every note.
+  - Braces fold, levels open together, and the titles of open braces follow the scroll. Only what is on screen is drawn, so a vault with a thousand notes opens at once.
+  - A review marks six kinds of weak spots in the hierarchy (disconnected notes, redundant parents, notes their parent doesn't list, almost empty and crowded hubs, notes linked mostly elsewhere), explains each one and can leave only those on the chart.
+  - A note with two parents says so, with a dotted line to the other one.
+  - Paper in a light theme, a chalkboard in a dark one. Works with the keyboard.
+- **Commands**: *Open synoptic view* is new, and *Switch to the next view* replaces *Switch between galaxy and brain*.
+- **Fixed**: note templates were drawn as notes called `{{title}}` in every view (#12, #13).
 - **New name: Vaultscapes - Second Brain Visualizer** (#9, #11), because the plugin is no longer only a galaxy. It was *Second Brain Galaxy*.
   - The plugin's id and folder change from `second-brain-galaxy` to `vaultscapes`, so Obsidian sees it as another plugin: if you installed 0.1.0, delete the old folder and enable the new one. Your notes are not touched.
   - The repository moved to `CrisLottz/vaultscapes`; GitHub redirects the old address.

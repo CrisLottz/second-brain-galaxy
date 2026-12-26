@@ -1,9 +1,9 @@
 import { Plugin, WorkspaceLeaf } from "obsidian";
-import type { ViewMode } from "./render/hud";
+import { VIEW_MODES, type ViewMode } from "./render/chrome";
 import { GalaxyView, VIEW_TYPE_GALAXY } from "./view";
 
 export interface GalaxySettings {
-  /** How the view draws the vault: a spiral galaxy or a brain. */
+  /** How the view draws the vault: a spiral galaxy, a brain or a synoptic chart. */
   mode: ViewMode;
 }
 
@@ -14,33 +14,30 @@ export default class VaultscapesPlugin extends Plugin {
 
   override async onload(): Promise<void> {
     const saved = (await this.loadData()) as Partial<GalaxySettings> | null;
-    this.galaxySettings = { mode: saved?.mode === "brain" ? "brain" : "galaxy" };
+    const known = VIEW_MODES.find((v) => v.mode === saved?.mode);
+    this.galaxySettings = { mode: known?.mode ?? DEFAULT_SETTINGS.mode };
 
     this.registerView(VIEW_TYPE_GALAXY, (leaf) => new GalaxyView(leaf, this));
 
-    this.addRibbonIcon("sparkles", "Open galaxy view", () => {
+    this.addRibbonIcon("sparkles", "Open Vaultscapes", () => {
       void this.openGalaxy();
     });
 
+    for (const { mode, name } of VIEW_MODES) {
+      this.addCommand({
+        id: `open-${mode}-view`,
+        name: `Open ${name.toLowerCase()} view`,
+        callback: () => {
+          void this.openGalaxy(mode);
+        },
+      });
+    }
     this.addCommand({
-      id: "open-galaxy-view",
-      name: "Open galaxy view",
+      id: "next-view",
+      name: "Switch to the next view",
       callback: () => {
-        void this.openGalaxy("galaxy");
-      },
-    });
-    this.addCommand({
-      id: "open-brain-view",
-      name: "Open brain view",
-      callback: () => {
-        void this.openGalaxy("brain");
-      },
-    });
-    this.addCommand({
-      id: "toggle-galaxy-brain",
-      name: "Switch between galaxy and brain",
-      callback: () => {
-        void this.setMode(this.galaxySettings.mode === "brain" ? "galaxy" : "brain");
+        const current = VIEW_MODES.findIndex((v) => v.mode === this.galaxySettings.mode);
+        void this.setMode(VIEW_MODES[(current + 1) % VIEW_MODES.length].mode);
       },
     });
   }
@@ -55,7 +52,7 @@ export default class VaultscapesPlugin extends Plugin {
     }
   }
 
-  /** Reuses the galaxy tab when one is open, so the GPU never renders two galaxies at once. */
+  /** Reuses the plugin's tab when one is open, so the GPU never renders two galaxies at once. */
   private async openGalaxy(mode?: ViewMode): Promise<void> {
     if (mode) await this.setMode(mode);
     const { workspace } = this.app;

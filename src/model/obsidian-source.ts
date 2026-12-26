@@ -15,13 +15,15 @@ export function readVault(app: App, parentProperty = "up"): VaultNote[] {
   return vault.getMarkdownFiles().map((file) => {
     const cache = metadataCache.getFileCache(file);
     const frontmatter: Record<string, unknown> = cache?.frontmatter ?? {};
+    const parents = parentPaths(app, file, cache, frontmatter, parentProperty);
     const links = Object.keys(resolved[file.path] ?? {}).filter((path) => path.endsWith(".md"));
     return {
       path: file.path,
       title: text(frontmatter.title) ?? file.basename,
       type: text(frontmatter.type),
       status: text(frontmatter.status),
-      up: parentPaths(app, file, cache, frontmatter, parentProperty),
+      up: parents.paths,
+      brokenUp: parents.broken,
       links,
       mtime: file.stat.mtime,
       brainRegion: text(frontmatter.brain_region),
@@ -29,22 +31,24 @@ export function readVault(app: App, parentProperty = "up"): VaultNote[] {
   });
 }
 
-/** Resolves the parent links to file paths, keeping frontmatter order and dropping links to missing notes. */
+/** Resolves the parent links to file paths, keeping frontmatter order; links to missing notes go to `broken`. */
 function parentPaths(
   app: App,
   file: TFile,
   cache: CachedMetadata | null,
   frontmatter: Record<string, unknown>,
   property: string,
-): string[] {
+): { paths: string[]; broken: string[] } {
   const raw = frontmatter[property];
   const values = Array.isArray(raw) ? raw : raw === undefined || raw === null ? [] : [raw];
   const paths: string[] = [];
+  const broken: string[] = [];
   for (const value of values) {
     const target = linkTarget(value);
     if (!target) continue;
     const dest = app.metadataCache.getFirstLinkpathDest(target, file.path);
-    if (dest && dest.extension === "md" && !paths.includes(dest.path)) paths.push(dest.path);
+    if (!dest) broken.push(target);
+    else if (dest.extension === "md" && !paths.includes(dest.path)) paths.push(dest.path);
   }
   // Obsidian also indexes frontmatter links ("up.0", "up.1"…); use them if the raw values gave nothing.
   if (paths.length === 0 && cache?.frontmatterLinks) {
@@ -53,8 +57,10 @@ function parentPaths(
       const dest = app.metadataCache.getFirstLinkpathDest(link.link, file.path);
       if (dest && dest.extension === "md" && !paths.includes(dest.path)) paths.push(dest.path);
     }
+    // What the raw values got wrong, Obsidian's index resolved: nothing is broken.
+    if (paths.length > 0) broken.length = 0;
   }
-  return paths;
+  return { paths, broken };
 }
 
 /** "[[hub_work|Work]]", "[[hub_work#Active]]" and "hub_work" all point to "hub_work". */

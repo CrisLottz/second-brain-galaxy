@@ -12,6 +12,10 @@ export interface DemoNote {
   summary?: string;
 }
 export function mulberry32(seed: number): () => number;
-export function generateDemoVault(options?: { seed?: number; today?: Date | string }): { notes: DemoNote[] };
+export function generateDemoVault(options?: {
+  seed?: number;
+  today?: Date | string;
+  flaws?: boolean;
+}): { notes: DemoNote[] };
 export function demoNoteToMarkdown(note: DemoNote): string;
 export function demoVaultNotes(notes: DemoNote[]): import("../src/model/types").VaultNote[];

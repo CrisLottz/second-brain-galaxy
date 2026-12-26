@@ -1,0 +1,192 @@
+import type { GalaxyModel } from "../model/types";
+
+/**
+ * Lays the vault out as a synoptic chart: a title, a brace, the titles it embraces, and so on to the right.
+ *
+ * Every note owns a horizontal band that nothing else enters, as tall as everything open inside it. That
+ * is why a title without an open brace can run as long as it needs: braces line up with the longest open
+ * title among siblings, not with every title of their level. Pure and deterministic; the renderer measures the text and says which braces are open.
+ */
+export interface SynopticTree {
+  /** The root and, when some notes have no path to it, the "not connected" group. */
+  roots: number[];
+  /** Children per entry: those with children of their own first, then the rest, in folder order. */
+  children: number[][];
+  /** The entry of the "not connected" group: one past the last node, so it never clashes with a note. */
+  loose: number;
+  /** Levels below the root, counting only what the tree holds. */
+  depth: number;
+}
+
+/** The model's tree as the chart draws it. With `keep`, only those nodes; the caller includes their ancestors. */
+export function synopticTree(model: GalaxyModel, keep?: ReadonlySet<number>): SynopticTree {
+  const { nodes } = model;
+  const kept = (v: number) => !keep || keep.has(v);
+  const branchesFirst = (list: number[]) => {
+    const visible = list.filter(kept);
+    const branches = visible.filter((v) => nodes[v].children.length > 0);
+    return [...branches, ...visible.filter((v) => nodes[v].children.length === 0)];
+  };
+  const loose = nodes.length;
+  const children = nodes.map((n) => branchesFirst(n.children));
+  children.push(branchesFirst(nodes.filter((n) => n.depth < 0).map((n) => n.index)));
+  const roots = kept(model.root) ? [model.root] : [];
+  if (children[loose].length > 0) roots.push(loose);
+  const depth = nodes.reduce((max, n) => (kept(n.index) ? Math.max(max, n.depth) : max), 0);
+  return { roots, children, loose, depth };
+}
+
+/** The nodes in `marked` and everything above them: what "only marked notes" leaves on the chart. */
+export function withAncestors(model: GalaxyModel, marked: Iterable<number>): Set<number> {
+  const keep = new Set<number>([model.root]);
+  for (const start of marked) {
+    for (let v = start; v >= 0 && !keep.has(v); v = model.nodes[v].parent) keep.add(v);
+  }
+  return keep;
+}
+
+export interface SynopticMetrics {
+  /** Height of a title by depth; the last value repeats. */
+  rowHeights: readonly number[];
+  /** Air after an open brace, before the next title, by the depth of the titles it separates. */
+  groupGaps: readonly number[];
+  braceWidth: number;
+  /** Between a title and its brace, and between the brace and the titles it embraces. */
+  braceGap: number;
+  /** Between the root's chart and the "not connected" group. */
+  rootGap: number;
+}
+
+export const SYNOPTIC_METRICS: SynopticMetrics = {
+  rowHeights: [44, 32, 27, 23],
+  groupGaps: [0, 18, 12, 8],
+  braceWidth: 18,
+  braceGap: 9,
+  rootGap: 40,
+};
+
+export interface SynopticEntry {
+  node: number;
+  /** The entry this one hangs from; −1 for the roots. */
+  parent: number;
+  depth: number;
+  /** Left edge of the title. */
+  x: number;
+  /** Middle of the title when nothing pushes it; it may slide inside its band. */
+  y: number;
+  height: number;
+  /** The band that belongs to this entry and everything open inside it. */
+  top: number;
+  bottom: number;
+  /** Left edge of its brace, only when it is open. */
+  braceX?: number;
+}
+
+export interface SynopticLayout {
+  /** Every visible entry, from top to bottom and from left to right. */
+  entries: SynopticEntry[];
+  entryOf: Map<number, SynopticEntry>;
+  width: number;
+  height: number;
+}
+
+/**
+ * @param isOpen whether an entry's brace is open; ignored for entries without children
+ * @param measure width of a title in pixels, with everything drawn next to it
+ */
+export function computeSynoptic(
+  tree: SynopticTree,
+  isOpen: (node: number) => boolean,
+  measure: (node: number, depth: number, open: boolean) => number,
+  metrics: SynopticMetrics = SYNOPTIC_METRICS,
+): SynopticLayout {
+  const entries: SynopticEntry[] = [];
+  const entryOf = new Map<number, SynopticEntry>();
+  const openWidth = new Map<number, number>(); // widest open title among the children of each entry
+
+  const place = (node: number, parent: number, depth: number, top: number): SynopticEntry => {
+    const height = at(metrics.rowHeights, depth);
+    const entry: SynopticEntry = { node, parent, depth, x: 0, y: top + height / 2, height, top, bottom: top + height };
+    entries.push(entry);
+    entryOf.set(node, entry);
+
+    const children = tree.children[node];
+    if (children.length === 0 || !isOpen(node)) return entry;
+    openWidth.set(parent, Math.max(openWidth.get(parent) ?? 0, measure(node, depth, true)));
+    entry.braceX = 0; // known once all its siblings are measured
+
+    const first = entries.length;
+    const gap = at(metrics.groupGaps, depth + 1);
+    let y = top;
+    let previousOpen = false;
+    children.forEach((child, i) => {
+      const willOpen = tree.children[child].length > 0 && isOpen(child);
+      if (i > 0 && (previousOpen || willOpen)) y += gap;
+      y = place(child, node, depth + 1, y).bottom;
+      previousOpen = willOpen;
+    });
+    if (y - top < height) {
+      // The children are shorter than the title: center them on it.
+      const shift = (height - (y - top)) / 2;
+      for (let i = first; i < entries.length; i++) {
+        entries[i].y += shift;
+        entries[i].top += shift;
+        entries[i].bottom += shift;
+      }
+      y = top + height;
+    }
+    entry.bottom = y;
+    entry.y = (top + y) / 2;
+    return entry;
+  };
+
+  let bottom = 0;
+  tree.roots.forEach((root, i) => {
+    bottom = place(root, -1, 0, i === 0 ? 0 : bottom + metrics.rootGap).bottom;
+  });
+
+  // Parents come before their children, so each column is ready when it is needed.
+  let width = 0;
+  for (const entry of entries) {
+    const above = entryOf.get(entry.parent);
+    entry.x = above?.braceX === undefined ? 0 : above.braceX + metrics.braceWidth + metrics.braceGap;
+    const open = entry.braceX !== undefined;
+    if (open) entry.braceX = entry.x + (openWidth.get(entry.parent) ?? 0) + metrics.braceGap;
+    width = Math.max(width, entry.x + measure(entry.node, entry.depth, open));
+  }
+  return { entries, entryOf, width, height: bottom };
+}
+
+/**
+ * Where an open title sits: the middle of its band while that is on screen, otherwise as close to it as
+ * the screen allows. Scrolling through a long brace, its title comes along.
+ */
+export function titleY(entry: SynopticEntry, viewTop: number, viewBottom: number): number {
+  if (entry.braceX === undefined) return entry.y;
+  const half = entry.height / 2;
+  const y = Math.max(viewTop + half, Math.min(entry.y, viewBottom - half));
+  return Math.max(entry.top + half, Math.min(y, entry.bottom - half));
+}
+
+/** SVG path of a curly brace from (x + width, top) to (x + width, bottom) with its tip at (x, tip). */
+export function bracePath(x: number, width: number, top: number, bottom: number, tip: number): string {
+  const spine = x + width * 0.5;
+  const right = x + width;
+  // Corners as round as the space allows, so a one-line brace and a tip near an end still look right.
+  const upper = Math.min(width * 0.6, Math.max(0, tip - top) / 2);
+  const lower = Math.min(width * 0.6, Math.max(0, bottom - tip) / 2);
+  const n = (v: number) => Math.round(v * 10) / 10;
+  return [
+    `M${n(right)} ${n(top)}`,
+    `Q${n(spine)} ${n(top)} ${n(spine)} ${n(top + upper)}`,
+    `V${n(tip - upper)}`,
+    `Q${n(spine)} ${n(tip)} ${n(x)} ${n(tip)}`,
+    `Q${n(spine)} ${n(tip)} ${n(spine)} ${n(tip + lower)}`,
+    `V${n(bottom - lower)}`,
+    `Q${n(spine)} ${n(bottom)} ${n(right)} ${n(bottom)}`,
+  ].join("");
+}
+
+function at(values: readonly number[], index: number): number {
+  return values[Math.min(index, values.length - 1)];
+}

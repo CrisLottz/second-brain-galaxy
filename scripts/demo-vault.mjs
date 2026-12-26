@@ -117,7 +117,8 @@ const snake = (s) =>
 const isoDate = (ms) => new Date(ms).toISOString().slice(0, 10);
 
 /**
- * @param {{ seed?: number, today?: Date | string }} [options]
+ * @param {{ seed?: number, today?: Date | string, flaws?: boolean }} [options]
+ *   flaws: adds the weak spots a real vault collects, so the synoptic view has something to review
  * @returns {{ notes: DemoNote[] }}
  *
  * @typedef {object} DemoNote
@@ -133,7 +134,7 @@ const isoDate = (ms) => new Date(ms).toISOString().slice(0, 10);
  * @property {string[]} links  names of the notes linked from the body
  * @property {string} [summary]
  */
-export function generateDemoVault({ seed = 7, today = new Date() } = {}) {
+export function generateDemoVault({ seed = 7, today = new Date(), flaws = false } = {}) {
   const rand = mulberry32(seed);
   const pick = (list) => list[Math.floor(rand() * list.length)];
   const now = new Date(today).getTime();
@@ -288,7 +289,51 @@ export function generateDemoVault({ seed = 7, today = new Date() } = {}) {
     }
   }
 
+  // A project lists its parts, like a hub does.
+  for (const n of notes) {
+    if (n.type !== "project") continue;
+    for (const part of children.get(n.name) ?? []) if (!n.links.includes(part)) n.links.push(part);
+  }
+
+  if (flaws) addFlaws();
   return { notes };
+
+  /** What goes wrong in a vault that grows by hand. Uses no randomness: the rest stays the same. */
+  function addFlaws() {
+    const get = (name) => byName.get(name);
+    const link = (from, to) => get(from).links.includes(to) || get(from).links.push(to);
+    const extra = (folder, title, type, up) => add(folder, title, type, "active", up, { ageDays: 6 });
+
+    // A parent and its own parent, in both orders: the second one draws the note a level too high.
+    const withParts = notes.filter((n) => n.type === "project" && (children.get(n.name)?.length ?? 0) >= 4);
+    for (const part of children.get(withParts[0].name).slice(0, 3)) get(part).up = [withParts[0].name, projects.name];
+    for (const part of children.get(withParts[1].name).slice(0, 2)) get(part).up = [projects.name, withParts[1].name];
+    for (const project of withParts.slice(0, 2)) for (const part of children.get(project.name)) link(projects.name, part);
+
+    // Notes their hub forgot to list.
+    for (const forgotten of ["quantization", "rlhf"]) ai.links = ai.links.filter((l) => l !== forgotten);
+    philosophy.links = philosophy.links.filter((l) => l !== "pragmatism");
+
+    // Hubs created before there was anything to put in them.
+    const travel = hub("05_life/travel", "Travel", [life.name], 90);
+    link(life.name, travel.name);
+    link(travel.name, extra("05_life/travel", "Packing list", "list", [travel.name]).name);
+    link(media.name, hub("06_media/podcasts", "Podcasts", [media.name], 90).name);
+
+    // A renamed parent, and a note nobody filed.
+    extra("06_media", "Reading challenge", "list", ["hub_reading"]);
+    extra("04_knowledge", "Questions to look up", "note", []);
+
+    // Notes that do belong to two places.
+    const seconds = [["ear_training", "hub_music"], ["chord_progressions", "hub_music"], ["tax_notes", "hub_money"], ["protein_targets", "hub_cooking"]];
+    for (const [name, second] of seconds) {
+      get(name).up.push(second);
+      link(second, name);
+    }
+
+    // A work note whose links are all about something else.
+    get("budget_notes").links = ["money_2026_01", "money_2026_02", "money_2026_03", "money_2026_04", "wishlist"];
+  }
 }
 
 /** Renders a demo note as Markdown with the template's frontmatter. */
@@ -329,6 +374,7 @@ export function demoVaultNotes(notes) {
     type: n.type,
     status: n.status,
     up: resolve(n.up),
+    brokenUp: n.up.filter((name) => !pathOf.has(name)),
     links: resolve(n.links),
     mtime: n.mtime,
   }));

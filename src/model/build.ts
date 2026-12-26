@@ -14,7 +14,7 @@ import type { GalaxyArm, GalaxyModel, GalaxyNode, ModelOptions, VaultNote } from
 export function buildGalaxyModel(input: VaultNote[], options: ModelOptions = {}): GalaxyModel {
   const excluded = (options.excludedFolders ?? []).map(normalizeFolder).filter((f) => f.length > 0);
   const notes = input
-    .filter((n) => !isInFolders(n.path, excluded))
+    .filter((n) => !isTemplate(n) && !isInFolders(n.path, excluded))
     .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
   const indexOf = new Map(notes.map((n, i) => [n.path, i]));
 
@@ -27,6 +27,8 @@ export function buildGalaxyModel(input: VaultNote[], options: ModelOptions = {})
     type: n.type,
     status: n.status,
     parent: -1,
+    parents: [],
+    brokenUp: n.brokenUp ?? [],
     children: [],
     depth: -1,
     arm: -1,
@@ -34,6 +36,7 @@ export function buildGalaxyModel(input: VaultNote[], options: ModelOptions = {})
     isHub: n.type === "hub",
     backlinks: 0,
     degree: 0,
+    linksTo: [],
     mtime: n.mtime,
     brainRegion: n.brainRegion,
   }));
@@ -42,6 +45,7 @@ export function buildGalaxyModel(input: VaultNote[], options: ModelOptions = {})
   const ups = notes.map((n, i) =>
     n.up.map((p) => indexOf.get(p)).filter((p): p is number => p !== undefined && p !== i),
   );
+  nodes.forEach((node, i) => (node.parents = ups[i]));
 
   const grouping = options.grouping ?? "auto";
   const rootNote = grouping === "folders" ? -1 : findRoot(notes, ups, indexOf, options.rootPath);
@@ -137,6 +141,8 @@ function attachByFolders(nodes: GalaxyNode[], notes: VaultNote[]): number {
       title: folder === "" ? "Vault" : folder.slice(slash + 1),
       virtual: true,
       parent,
+      parents: [],
+      brokenUp: [],
       children: [],
       depth: -1,
       arm: -1,
@@ -144,6 +150,7 @@ function attachByFolders(nodes: GalaxyNode[], notes: VaultNote[]): number {
       isHub: true,
       backlinks: 0,
       degree: 0,
+      linksTo: [],
       mtime: 0,
     });
     if (parent >= 0) nodes[parent].children.push(index);
@@ -216,7 +223,9 @@ function linkNotes(
     const targets = new Set<number>(ups[i]);
     for (const link of note.links) {
       const t = indexOf.get(link);
-      if (t !== undefined && t !== i) targets.add(t);
+      if (t === undefined || t === i) continue;
+      targets.add(t);
+      nodes[i].linksTo.push(t);
     }
     for (const t of targets) {
       nodes[t].backlinks += 1;
@@ -232,6 +241,11 @@ function linkNotes(
   });
   for (const node of nodes) node.degree = neighbors[node.index].length;
   return { edges, neighbors };
+}
+
+/** A template's title is still a placeholder: {{title}} (Obsidian's Templates) or <% … %> (Templater). */
+function isTemplate(note: VaultNote): boolean {
+  return /\{\{.*\}\}|<%.*%>/.test(note.title);
 }
 
 function normalizeFolder(folder: string): string {

@@ -1,4 +1,5 @@
-/* Vaultscapes — view styles. The galaxy is a night sky in any theme, so these colors are fixed. */
+/* Vaultscapes — view styles. The galaxy and the brain are dark in any theme, so their colors are fixed;
+   the synoptic chart, at the end, is paper in a light theme and a chalkboard in a dark one. */
 .sbg-view {
   position: relative;
   padding: 0 !important;
@@ -198,7 +199,7 @@
   color: rgba(240, 236, 255, 0.85);
 }
 
-/* Galaxy / Brain switch */
+/* View switch */
 .sbg-modes {
   position: absolute;
   top: 14px;
@@ -265,4 +266,480 @@
 }
 .sbg-brain .sbg-tooltip-area {
   color: #ff8a65;
+}
+
+/* ── Synoptic view ─────────────────────────────────────────────────────────────────────────────
+   Paper and brick-red braces in a light theme, a chalkboard in a dark one. The marks are a
+   highlighter over the titles: the only strong colors, so they are what the eye finds first. */
+.sbg-synoptic {
+  --sbg-paper: #edebe0;
+  --sbg-ink: #211e1a;
+  --sbg-muted: #686252;
+  --sbg-line: rgba(33, 30, 26, 0.16);
+  --sbg-brace: #8c3b33;
+  --sbg-disconnected: #ff9aae;
+  --sbg-redundant: #ffb667;
+  --sbg-unlisted: #f5dc4e;
+  --sbg-sparse: #95cbf4;
+  --sbg-crowded: #cbb2f4;
+  --sbg-elsewhere: #a3dd95;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--sbg-paper);
+  color: var(--sbg-ink);
+  font-family: var(--font-text, system-ui, sans-serif);
+  font-size: 13px;
+  line-height: 1.35;
+  container-type: inline-size;
+}
+.theme-dark .sbg-synoptic {
+  --sbg-paper: #1b2420;
+  --sbg-ink: #ecebdf;
+  --sbg-muted: #a0aa9f;
+  --sbg-line: rgba(236, 235, 223, 0.16);
+  --sbg-brace: #e39b8a;
+  --sbg-disconnected: #a83f57;
+  --sbg-redundant: #9c5a14;
+  --sbg-unlisted: #7d6c0c;
+  --sbg-sparse: #2b6795;
+  --sbg-crowded: #674a9c;
+  --sbg-elsewhere: #37713a;
+}
+
+/* Bars */
+.sbg-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 14px;
+}
+.sbg-bar-top {
+  position: relative;
+  z-index: 2;
+  border-bottom: 1px solid var(--sbg-line);
+}
+.sbg-bar-bottom {
+  flex-wrap: wrap;
+  row-gap: 4px;
+  border-top: 1px solid var(--sbg-line);
+}
+.sbg-bar-end {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+.sbg-count,
+.sbg-hints,
+.sbg-zoom-label,
+.sbg-levels-name {
+  font-size: 12px;
+  color: var(--sbg-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sbg-synoptic .sbg-modes {
+  position: static;
+  flex: none;
+  border-color: var(--sbg-line);
+  background: none;
+}
+.sbg-synoptic .sbg-mode {
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--sbg-muted);
+}
+.sbg-synoptic .sbg-mode:hover {
+  color: var(--sbg-ink);
+}
+.sbg-synoptic .sbg-mode.is-active {
+  background: var(--sbg-ink);
+  color: var(--sbg-paper);
+}
+.sbg-synoptic .sbg-mode:focus-visible,
+.sbg-button:focus-visible,
+.sbg-kind:focus-visible {
+  outline: 2px solid var(--sbg-brace);
+  outline-offset: 1px;
+}
+.sbg-synoptic .sbg-search {
+  position: relative;
+  top: auto;
+  left: auto;
+  flex: 0 1 320px;
+  width: auto;
+  min-width: 120px;
+  transform: none;
+}
+.sbg-synoptic .sbg-search-input.sbg-search-input {
+  border-color: var(--sbg-line);
+  background: transparent;
+  color: var(--sbg-ink);
+  font-size: 13px;
+  letter-spacing: 0;
+}
+.sbg-synoptic .sbg-search-input.sbg-search-input::placeholder {
+  color: var(--sbg-muted);
+}
+.sbg-synoptic .sbg-search-input.sbg-search-input:focus {
+  border-color: var(--sbg-brace);
+  box-shadow: none;
+}
+.sbg-synoptic .sbg-results {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-color: var(--sbg-line);
+  background: var(--sbg-paper);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+}
+.sbg-synoptic .sbg-result {
+  font-size: 13px;
+}
+.sbg-synoptic .sbg-result.is-active,
+.sbg-synoptic .sbg-result:hover {
+  background: var(--sbg-line);
+}
+.sbg-synoptic .sbg-result-area {
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--sbg-muted);
+}
+.sbg-button {
+  all: unset;
+  box-sizing: border-box;
+  min-width: 26px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+  color: var(--sbg-ink);
+  font-variant-numeric: tabular-nums;
+}
+.sbg-button:hover {
+  background: var(--sbg-line);
+}
+.sbg-button.is-active {
+  box-shadow: inset 0 0 0 1px var(--sbg-ink);
+}
+.sbg-levels,
+.sbg-zoom {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.sbg-levels-name {
+  margin-right: 6px;
+}
+.sbg-zoom-label {
+  min-width: 38px;
+  text-align: center;
+}
+.sbg-hints {
+  display: flex;
+  gap: 14px;
+  margin-left: auto;
+  overflow: hidden;
+}
+.sbg-hints b {
+  font-weight: 600;
+  color: var(--sbg-ink);
+}
+
+/* Chart */
+.sbg-body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+.sbg-scroll {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  outline: none;
+  cursor: grab;
+}
+.sbg-scroll:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--sbg-brace);
+}
+.sbg-scroll.is-panning {
+  cursor: grabbing;
+  user-select: none;
+}
+.sbg-sizer {
+  position: relative;
+  overflow: hidden;
+}
+.sbg-sheet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+.sbg-ink {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+.sbg-brace {
+  fill: none;
+  stroke: var(--sbg-brace);
+  stroke-width: 1.5px;
+  stroke-linecap: round;
+}
+.sbg-brace-0 {
+  stroke-width: 3.2px;
+}
+.sbg-brace-1 {
+  stroke-width: 2.5px;
+}
+.sbg-brace-2 {
+  stroke-width: 1.9px;
+}
+.sbg-brace-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 16px;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+.sbg-brace-hit:hover + .sbg-brace {
+  stroke: var(--sbg-ink);
+}
+.sbg-other-parent {
+  fill: none;
+  stroke: var(--sbg-brace);
+  stroke-width: 2.2px;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 6;
+}
+
+/* A title and what sits next to it. Sizes and gaps are mirrored in synoptic-renderer.ts (FONTS…). */
+.sbg-row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 400;
+}
+.sbg-level-0 {
+  font-size: 21px;
+  font-weight: 650;
+}
+.sbg-level-1 {
+  font-size: 16px;
+  font-weight: 600;
+}
+.sbg-level-2 {
+  font-size: 14px;
+  font-weight: 550;
+}
+.sbg-name {
+  box-sizing: border-box;
+  padding: 0 5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.sbg-name:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.sbg-name.is-marked {
+  border-radius: 3px 6px 4px 7px;
+  background: linear-gradient(to top, transparent 2%, var(--sbg-mark) 2%, var(--sbg-mark) 94%, transparent 94%);
+}
+.sbg-row.is-dim .sbg-name:not(.is-marked) {
+  color: var(--sbg-muted);
+}
+.sbg-row.is-group .sbg-name {
+  color: var(--sbg-muted);
+  font-size: 16px;
+  font-weight: 600;
+}
+.sbg-row.is-selected .sbg-name {
+  outline: 2px solid var(--sbg-ink);
+  outline-offset: -1px;
+  border-radius: 4px;
+}
+.sbg-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-left: 3px;
+  border-radius: 50%;
+  background: var(--sbg-mark);
+}
+.sbg-also,
+.sbg-fold {
+  margin-left: 8px;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--sbg-muted);
+  cursor: pointer;
+}
+.sbg-also {
+  text-decoration: underline dotted 1.5px var(--sbg-brace);
+  text-underline-offset: 3px;
+}
+.sbg-fold {
+  display: flex;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.sbg-fold-brace {
+  width: 14px;
+  font-size: 19px;
+  line-height: 1;
+  color: var(--sbg-brace);
+}
+.sbg-also:hover,
+.sbg-fold:hover {
+  color: var(--sbg-ink);
+}
+
+/* Review */
+.sbg-panel {
+  flex: none;
+  box-sizing: border-box;
+  width: 248px;
+  padding: 12px 14px;
+  overflow-y: auto;
+  border-left: 1px solid var(--sbg-line);
+}
+.sbg-panel[hidden] {
+  display: none;
+}
+.sbg-panel-title.sbg-panel-title {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sbg-ink);
+}
+.sbg-panel-text.sbg-panel-text {
+  margin: 0;
+  color: var(--sbg-muted);
+}
+.sbg-kind {
+  all: unset;
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  padding: 6px 0;
+  cursor: pointer;
+}
+.sbg-kind:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.sbg-kind-head {
+  display: flex;
+  justify-content: space-between;
+}
+.sbg-kind-name {
+  padding: 0 5px;
+  border-radius: 3px 6px 4px 7px;
+  box-shadow: inset 0 0 0 1px var(--sbg-line);
+}
+.sbg-kind.is-on .sbg-kind-name {
+  background: var(--sbg-mark);
+  box-shadow: none;
+}
+.sbg-kind-count {
+  font-variant-numeric: tabular-nums;
+}
+.sbg-kind-hint {
+  display: block;
+  margin-top: 2px;
+  padding-left: 5px;
+  font-size: 12px;
+  color: var(--sbg-muted);
+}
+.sbg-only {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--sbg-line);
+  cursor: pointer;
+}
+.sbg-only input {
+  margin: 0;
+}
+
+/* A narrow pane keeps the controls and drops the explanations. */
+@container (max-width: 1020px) {
+  .sbg-hints {
+    display: none;
+  }
+}
+@container (max-width: 760px) {
+  .sbg-count {
+    display: none;
+  }
+  .sbg-bar {
+    gap: 10px;
+  }
+  .sbg-panel {
+    width: 210px;
+  }
+}
+
+/* Card of the note in focus */
+.sbg-card {
+  position: absolute;
+  z-index: 3;
+  max-width: 320px;
+  padding: 9px 12px;
+  border: 1px solid var(--sbg-line);
+  border-radius: 5px;
+  background: var(--sbg-paper);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
+.sbg-card.is-visible {
+  opacity: 1;
+}
+.sbg-card-title {
+  font-weight: 600;
+}
+.sbg-card-facts {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--sbg-muted);
+}
+.sbg-card-issue {
+  margin-top: 8px;
+}
+.sbg-card-issue b {
+  padding: 0 5px;
+  border-radius: 3px 6px 4px 7px;
+  background: var(--sbg-mark);
+  font-weight: 550;
+}
+.sbg-card-issue p {
+  margin: 3px 0 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sbg-card {
+    transition: none;
+  }
 }

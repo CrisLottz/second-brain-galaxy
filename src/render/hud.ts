@@ -1,5 +1,6 @@
 import type { GalaxyModel, GalaxyNode } from "../model/types";
-import { searchTitles, timeAgo } from "./format";
+import { ModeSwitch, SearchBox, el, type SceneMode, type ViewMode } from "./chrome";
+import { timeAgo } from "./format";
 import { armColor } from "./palette";
 
 /** A label pinned to a node; its screen position is updated every frame by the renderer. */
@@ -9,25 +10,23 @@ export interface Label {
   el: HTMLElement;
 }
 
-export type ViewMode = "galaxy" | "brain";
-
 export interface HudCallbacks {
   onPick(node: number): void;
   onClear(): void;
-  /** The Galaxy / Brain switch was clicked. */
+  /** Another view was picked in the switch. */
   onMode(mode: ViewMode): void;
 }
 
 /** What the labels and the tooltip say beyond the model itself. */
 export interface HudView {
-  mode: ViewMode;
+  mode: SceneMode;
   /** Brain mode: the region of each arm ("Frontal lobe"), shown above its name. */
   armSubtitles?: string[];
   /** Brain mode: the region a node sits in, for the tooltip. */
   regionOf?: (node: number) => string | undefined;
 }
 
-const TAGLINES: Record<ViewMode, string> = {
+const TAGLINES: Record<SceneMode, string> = {
   galaxy: "Every note a star. Every link a ray.",
   brain: "Every note a neuron. Every link a synapse.",
 };
@@ -38,43 +37,25 @@ const TAGLINES: Record<ViewMode, string> = {
  */
 export class Hud {
   readonly root: HTMLElement;
-  readonly search: HTMLInputElement;
+  readonly search: SearchBox;
   labels: Label[] = [];
-  private results: HTMLElement;
   private labelLayer: HTMLElement;
   private tooltip: HTMLElement;
   private stats: HTMLElement;
   private tagline: HTMLElement;
-  private modeButtons = new Map<ViewMode, HTMLButtonElement>();
+  private modes: ModeSwitch;
   private view: HudView = { mode: "galaxy" };
   private model?: GalaxyModel;
-  private matches: number[] = [];
-  private active = -1;
 
-  constructor(container: HTMLElement, private callbacks: HudCallbacks) {
+  constructor(container: HTMLElement, callbacks: HudCallbacks) {
     this.root = el("div", "sbg-hud", container);
     this.labelLayer = el("div", "sbg-labels", this.root);
 
-    const searchBox = el("div", "sbg-search", this.root);
-    this.search = el("input", "sbg-search-input", searchBox);
-    this.search.type = "search";
-    this.search.placeholder = "Search notes   /";
-    this.search.spellcheck = false;
-    this.results = el("div", "sbg-results", searchBox);
-
+    this.search = new SearchBox(this.root, callbacks);
     this.stats = el("div", "sbg-stats", this.root);
     this.tooltip = el("div", "sbg-tooltip", this.root);
 
-    const modes = el("div", "sbg-modes", this.root);
-    for (const [mode, text] of [["galaxy", "Galaxy"], ["brain", "Brain"]] as const) {
-      const button = el("button", "sbg-mode", modes);
-      button.type = "button";
-      button.textContent = text;
-      button.addEventListener("click", () => {
-        if (mode !== this.view.mode) callbacks.onMode(mode);
-      });
-      this.modeButtons.set(mode, button);
-    }
+    this.modes = new ModeSwitch(this.root, (mode) => callbacks.onMode(mode));
 
     const footer = el("div", "sbg-footer", this.root);
     this.tagline = el("div", "sbg-tagline", footer);
@@ -93,19 +74,13 @@ export class Hud {
       item.append(` ${action}`);
     }
 
-    this.search.addEventListener("input", () => this.updateResults());
-    this.search.addEventListener("keydown", (event) => this.onSearchKey(event));
-    this.search.addEventListener("blur", () => window.setTimeout(() => this.hideResults(), 150));
     this.setMode("galaxy");
   }
 
-  setMode(mode: ViewMode): void {
+  setMode(mode: SceneMode): void {
     this.root.classList.toggle("sbg-brain", mode === "brain");
     this.tagline.textContent = TAGLINES[mode];
-    for (const [m, button] of this.modeButtons) {
-      button.classList.toggle("is-active", m === mode);
-      button.setAttribute("aria-pressed", String(m === mode));
-    }
+    this.modes.set(mode);
   }
 
   setModel(model: GalaxyModel, rootTitle: string, view: HudView = { mode: "galaxy" }): void {
@@ -133,7 +108,7 @@ export class Hud {
     const notes = model.nodes.filter((n) => !n.virtual).length;
     const groups = brain ? "areas" : "arms";
     this.stats.textContent = `${notes} notes · ${model.edges.length} links · ${model.arms.length} ${groups}`;
-    this.updateResults();
+    this.search.setModel(model);
   }
 
   showTooltip(node: GalaxyNode | null, x: number, y: number, now: number): void {
@@ -167,71 +142,4 @@ export class Hud {
     this.tooltip.classList.toggle("is-flipped", flip);
     this.tooltip.classList.add("is-visible");
   }
-
-  focusSearch(): void {
-    this.search.focus();
-    this.search.select();
-  }
-
-  clearSearch(): void {
-    this.search.value = "";
-    this.hideResults();
-  }
-
-  private updateResults(): void {
-    if (!this.model) return;
-    const items = this.model.nodes.filter((n) => !n.virtual);
-    this.matches = searchTitles(items, this.search.value);
-    this.active = this.matches.length ? 0 : -1;
-    this.results.replaceChildren();
-    for (const [i, index] of this.matches.entries()) {
-      const node = this.model.nodes[index];
-      const row = el("div", "sbg-result", this.results);
-      el("span", "sbg-result-title", row).textContent = node.title;
-      const area = node.arm >= 0 ? this.model.arms[node.arm]?.name : "";
-      if (area) el("span", "sbg-result-area", row).textContent = area;
-      row.classList.toggle("is-active", i === this.active);
-      row.addEventListener("mousedown", (event) => {
-        event.preventDefault();
-        this.pick(index);
-      });
-    }
-    this.results.classList.toggle("is-visible", this.matches.length > 0);
-  }
-
-  private onSearchKey(event: KeyboardEvent): void {
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      event.preventDefault();
-      if (!this.matches.length) return;
-      const step = event.key === "ArrowDown" ? 1 : -1;
-      this.active = (this.active + step + this.matches.length) % this.matches.length;
-      Array.from(this.results.children).forEach((row, i) => row.classList.toggle("is-active", i === this.active));
-    } else if (event.key === "Enter") {
-      event.preventDefault();
-      if (this.active >= 0) this.pick(this.matches[this.active]);
-    } else if (event.key === "Escape") {
-      event.preventDefault();
-      this.clearSearch();
-      this.search.blur();
-      this.callbacks.onClear();
-    }
-    event.stopPropagation();
-  }
-
-  private pick(index: number): void {
-    this.hideResults();
-    this.search.blur();
-    this.callbacks.onPick(index);
-  }
-
-  private hideResults(): void {
-    this.results.classList.remove("is-visible");
-  }
-}
-
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, parent: HTMLElement): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  if (cls) node.className = cls;
-  parent.appendChild(node);
-  return node;
 }

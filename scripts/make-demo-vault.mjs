@@ -17,7 +17,7 @@ if (existsSync(target) && readdirSync(target).length) {
   for (const entry of readdirSync(target)) if (entry !== ".obsidian") rmSync(join(target, entry), { recursive: true });
 }
 
-const { notes } = generateDemoVault({ seed });
+const { notes } = generateDemoVault({ seed, flaws: true });
 for (const note of notes) {
   const file = join(target, note.path);
   mkdirSync(dirname(file), { recursive: true });

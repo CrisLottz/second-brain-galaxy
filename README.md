@@ -1,6 +1,6 @@
 # Vaultscapes - Second Brain Visualizer
 
-An Obsidian plugin that draws your vault in 3D, as a spiral galaxy or as a brain. In the galaxy, the root note is the core, each area hub is a spiral arm, sub-hubs are star clusters along their arm, and every note is a star placed by its parent links. In the brain, each area lives in the region whose job it resembles, and links fire like synapses.
+An Obsidian plugin that draws your vault three ways: as a spiral galaxy, as a brain and as a synoptic chart. In the galaxy, the root note is the core, each area hub is a spiral arm, sub-hubs are star clusters along their arm, and every note is a star placed by its parent links. In the brain, each area lives in the region whose job it resembles, and links fire like synapses. In the chart, braces open from the root to every note, and a review marks the weak spots of your hierarchy.
 
 ![The demo vault as a galaxy: six colored arms around a bright core](docs/images/galaxy-overview.png)
 
@@ -14,7 +14,15 @@ Switch to **Brain** and the same vault becomes a brain: work in the frontal lobe
 
 ![A note's 41 links firing across the brain as red rays](docs/images/brain-focus.png)
 
-*All images show a fictitious demo vault that the repository generates (576 notes). No real vault is used anywhere in this project.*
+Switch to **Synoptic** and it becomes a chart of braces, on paper in a light theme and on a chalkboard in a dark one:
+
+![The demo vault as a synoptic chart: Home, a brace, its areas, a brace, their hubs and notes](docs/images/synoptic-overview.png)
+
+Its review marks what is worth fixing, and can leave only that on the chart:
+
+![Only the marked notes, with a card that explains a redundant parent](docs/images/synoptic-review.png)
+
+*All images show a fictitious demo vault that the repository generates (about 580 notes). No real vault is used anywhere in this project.*
 
 Companion of [obsidian-claude-second-brain](https://github.com/CrisLottz/obsidian-claude-second-brain): it reads the structure that template defines. It also works on any other vault.
 
@@ -64,15 +72,36 @@ brain_region: occipital
 
 Sub-hubs are clusters on their area's region, alternating hemispheres; deeper notes gather around their parent on the surface. The cortex itself is procedural (the folds are the zero set of a 3D noise) and is the same for every vault.
 
+### In the synoptic chart
+
+The same tree, from left to right: the root, a brace, its areas, a brace, their hubs, and so on. It starts open down to the hubs of each area; a closed brace says how many notes it holds and how many of them are marked. Titles of open braces stay on screen while you scroll through what they hold.
+
+A note with two parents is drawn under the first one that reaches the root, says **also in …** next to its title, and shows a dotted line to the other parent when you point at it.
+
+The **Review** panel marks six kinds of weak spots, each in its color. Point at a marked note to read what is wrong and what would fix it.
+
+| Mark | What it means |
+|---|---|
+| Disconnected | no path to the root: no parent, a parent that doesn't exist, or a loop. Inbox notes and files such as `README.md` or `CLAUDE.md` at the top of the vault are left alone |
+| Redundant parent | it lists a parent and also an ancestor of that parent, so one link says nothing new. If the ancestor comes first, the note is drawn too high |
+| Not listed | it names a parent, but that parent doesn't link back to it |
+| Almost empty hub | a `type: hub` note with two notes or fewer |
+| Crowded hub | a hub with more than 30 notes directly under it |
+| Linked elsewhere | at least 70% of its links (four or more, not counting hubs, logs and its own parents and children) go to one other area |
+
+They are hints, not errors: a hub can be small on purpose. Click a mark in the panel to hide it, or tick **Only marked notes** to leave only those notes and the path to each. The plugin never changes a note: you fix it, and the chart updates.
+
 ## Privacy
 
 - The plugin reads only Obsidian's metadata cache: file names, frontmatter, resolved links and modification times. It never reads the text of your notes.
 - It makes no network requests. CI checks every build: `scripts/check-bundle.mjs` fails if `main.js` contains `fetch`, `XMLHttpRequest`, `WebSocket`, Obsidian's `requestUrl`, Node's network modules or remote URLs.
-- It writes nothing to your notes. The only file it saves is its own setting (galaxy or brain), in `.obsidian/plugins/vaultscapes/data.json`.
+- It writes nothing to your notes. The only file it saves is its own setting (which view you use), in `.obsidian/plugins/vaultscapes/data.json`.
 
 ## Use
 
-Open it from the ribbon (sparkles icon) or the commands **Vaultscapes - Second Brain Visualizer: Open galaxy view** and **Open brain view**. The **Galaxy / Brain** switch in the top-left corner (or the command **Switch between galaxy and brain**) changes the drawing, and the plugin remembers your choice.
+Open it from the ribbon (sparkles icon) or the commands **Vaultscapes - Second Brain Visualizer: Open galaxy view**, **Open brain view** and **Open synoptic view**. The **Galaxy / Brain / Synoptic** switch in the top-left corner (or the command **Switch to the next view**) changes the drawing, and the plugin remembers your choice.
+
+In the galaxy and the brain:
 
 | Action | What it does |
 |---|---|
@@ -82,7 +111,21 @@ Open it from the ribbon (sparkles icon) or the commands **Vaultscapes - Second B
 | `/` or the search box | find a note by title or path; Enter flies to it |
 | Esc | clear the selection, then reset the camera |
 
-The view follows your edits live. When you leave it alone, it rotates slowly. In the brain, notes on the far side are dimmed, and selecting one ends with the camera outside the brain, facing that note's side.
+When you leave it alone, it rotates slowly. In the brain, notes on the far side are dimmed, and selecting one ends with the camera outside the brain, facing that note's side.
+
+In the synoptic chart:
+
+| Action | What it does |
+|---|---|
+| Click a title | open the note (Ctrl/Cmd-click: new tab) |
+| Click a brace, or the count of a closed one | fold or unfold it |
+| Wheel / drag | move around |
+| Ctrl/Cmd-wheel, `+` `-` `0` | zoom |
+| Levels 1, 2, 3… | open every brace down to that level |
+| Arrow keys, Space, Enter | walk the tree, fold, open the note |
+| `/` or the search box | find a note; Enter opens the braces above it and goes there |
+
+Every view follows your edits live. Templates (notes whose title is still `{{title}}` or a Templater tag) are not drawn.
 
 ## Install
 
@@ -116,14 +159,14 @@ Then copy the same three files from the repository folder into the plugin folder
 | `npm test` | model, layout and helper tests (Vitest) |
 | `npm run check:bundle` | fails if the bundle can reach the network |
 | `npm run demo` | writes the fictitious demo vault to `demo-vault/` |
-| `npm run harness` + `node scripts/serve-harness.mjs` | the view in a browser with the demo vault, at `http://127.0.0.1:5179/dev/` (`?mode=brain` for the brain) |
+| `npm run harness` + `node scripts/serve-harness.mjs` | the view in a browser with the demo vault, at `http://127.0.0.1:5179/dev/` (`?mode=brain` or `?mode=synoptic` for the others, `&theme=dark` for the chalkboard) |
 
 Layout:
 
-- `src/model/` turns Obsidian's metadata into the galaxy tree (root, arms, clusters, core, halo). Pure functions, tested.
-- `src/layout/` places that tree in a spiral (`galaxy-layout`) or on a brain (`brain-shape` draws the brain, `brain-regions` picks each area's region, `brain-layout` places the notes). Deterministic, tested.
-- `src/render/` draws it with Three.js (shaders, bloom, labels, search). It does not import Obsidian, which is why the harness can run it.
-- `src/view.ts` is the Obsidian tab that connects the three.
+- `src/model/` turns Obsidian's metadata into the galaxy tree (root, arms, clusters, core, halo), and `review` finds its weak spots. Pure functions, tested.
+- `src/layout/` places that tree in a spiral (`galaxy-layout`) or on a brain (`brain-shape` draws the brain, `brain-regions` picks each area's region, `brain-layout` places the notes) or in braces (`synoptic-layout`). Deterministic, tested.
+- `src/render/` draws it: `galaxy-renderer` with Three.js (shaders, bloom, labels), `synoptic-renderer` with plain DOM and SVG, and `chrome` with the controls they share. It does not import Obsidian, which is why the harness can run it.
+- `src/view.ts` is the Obsidian tab that connects them, with one renderer alive at a time.
 
 ## License
 

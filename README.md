@@ -15,6 +15,7 @@
   <a href="https://github.com/CrisLottz/vaultscapes/actions/workflows/ci.yml"><img alt="Checks" src="https://img.shields.io/github/actions/workflow/status/CrisLottz/vaultscapes/ci.yml?branch=main&label=checks&style=flat-square"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/CrisLottz/vaultscapes?label=license&style=flat-square&color=8C1D33"></a>
   <a href="https://obsidian.md"><img alt="Obsidian: 1.7.2+" src="https://img.shields.io/badge/Obsidian-1.7.2%2B-8C1D33?style=flat-square"></a>
+  <a href="https://community.obsidian.md/plugins/vaultscapes"><img alt="Obsidian community: listed" src="https://img.shields.io/badge/Obsidian%20community-listed-8C1D33?style=flat-square"></a>
   <img alt="runs: offline, free" src="https://img.shields.io/badge/runs-offline%2C%20free-8C1D33?style=flat-square">
 </p>
 
@@ -172,7 +173,9 @@ Every view follows your edits live. Templates (notes whose title is still `{{tit
 
 ## Install
 
-The plugin is not in Obsidian's community store yet. Install it from a release:
+Open [its page in Obsidian's community directory](https://community.obsidian.md/plugins/vaultscapes) and press **Add to Obsidian**, or search for *Vaultscapes* in *Settings → Community plugins → Browse*. Then install it and enable it.
+
+To install it by hand from a release instead:
 
 1. Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/CrisLottz/vaultscapes/releases/latest). Its notes list each file's SHA-256, and `gh attestation verify main.js --repo CrisLottz/vaultscapes` proves GitHub built it from this repository.
 2. Put them in `<your vault>/.obsidian/plugins/vaultscapes/`.

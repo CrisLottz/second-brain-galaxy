@@ -310,7 +310,7 @@ export function demoNoteToMarkdown(note) {
   if (note.type === "hub") {
     body.push("## Notes", "", ...note.links.map((l) => `- [[${l}]]`));
   } else {
-    body.push("A fictitious note generated for the Second Brain Galaxy demo vault.");
+    body.push("A fictitious note generated for the Vaultscapes demo vault.");
     if (note.links.length) body.push("", `Related: ${note.links.map((l) => `[[${l}]]`).join(", ")}.`);
   }
   return `${yaml.join("\n")}\n\n${body.join("\n")}\n`;

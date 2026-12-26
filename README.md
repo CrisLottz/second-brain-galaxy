@@ -1,4 +1,4 @@
-# Second Brain Galaxy
+# Vaultscapes - Second Brain Visualizer
 
 An Obsidian plugin that draws your vault in 3D, as a spiral galaxy or as a brain. In the galaxy, the root note is the core, each area hub is a spiral arm, sub-hubs are star clusters along their arm, and every note is a star placed by its parent links. In the brain, each area lives in the region whose job it resembles, and links fire like synapses.
 
@@ -68,11 +68,11 @@ Sub-hubs are clusters on their area's region, alternating hemispheres; deeper no
 
 - The plugin reads only Obsidian's metadata cache: file names, frontmatter, resolved links and modification times. It never reads the text of your notes.
 - It makes no network requests. CI checks every build: `scripts/check-bundle.mjs` fails if `main.js` contains `fetch`, `XMLHttpRequest`, `WebSocket`, Obsidian's `requestUrl`, Node's network modules or remote URLs.
-- It writes nothing to your notes. The only file it saves is its own setting (galaxy or brain), in `.obsidian/plugins/second-brain-galaxy/data.json`.
+- It writes nothing to your notes. The only file it saves is its own setting (galaxy or brain), in `.obsidian/plugins/vaultscapes/data.json`.
 
 ## Use
 
-Open it from the ribbon (sparkles icon) or the commands **Second Brain Galaxy: Open galaxy view** and **Open brain view**. The **Galaxy / Brain** switch in the top-left corner (or the command **Switch between galaxy and brain**) changes the drawing, and the plugin remembers your choice.
+Open it from the ribbon (sparkles icon) or the commands **Vaultscapes - Second Brain Visualizer: Open galaxy view** and **Open brain view**. The **Galaxy / Brain** switch in the top-left corner (or the command **Switch between galaxy and brain**) changes the drawing, and the plugin remembers your choice.
 
 | Action | What it does |
 |---|---|
@@ -88,17 +88,19 @@ The view follows your edits live. When you leave it alone, it rotates slowly. In
 
 The plugin is not in Obsidian's community store yet. Install it from a release:
 
-1. Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/CrisLottz/second-brain-galaxy/releases/latest). Its notes list each file's SHA-256.
-2. Put them in `<your vault>/.obsidian/plugins/second-brain-galaxy/`.
-3. Reload Obsidian and enable **Second Brain Galaxy** in *Settings → Community plugins*.
+1. Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/CrisLottz/vaultscapes/releases/latest). Its notes list each file's SHA-256.
+2. Put them in `<your vault>/.obsidian/plugins/vaultscapes/`.
+3. Reload Obsidian and enable **Vaultscapes - Second Brain Visualizer** in *Settings → Community plugins*.
+
+If you had it as *Second Brain Galaxy* (0.1.0), delete the old `second-brain-galaxy` folder: the plugin's id changed with its name.
 
 Desktop only (it needs WebGL). What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
 
 To build it from source instead:
 
 ```bash
-git clone https://github.com/CrisLottz/second-brain-galaxy.git
-cd second-brain-galaxy
+git clone https://github.com/CrisLottz/vaultscapes.git
+cd vaultscapes
 npm ci
 npm run build
 ```

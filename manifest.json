@@ -1,6 +1,6 @@
 {
-  "id": "second-brain-galaxy",
-  "name": "Second Brain Galaxy",
+  "id": "vaultscapes",
+  "name": "Vaultscapes - Second Brain Visualizer",
   "version": "0.1.0",
   "minAppVersion": "1.5.0",
   "description": "Draw your vault in 3D as a spiral galaxy or a brain: each area hub becomes a spiral arm or a brain region, and every note is a star placed by its parent links.",

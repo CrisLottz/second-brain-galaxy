@@ -1,6 +1,6 @@
 // Bundles src/main.ts into main.js, the single file Obsidian loads.
 // `node esbuild.config.mjs` watches for changes; `node esbuild.config.mjs production` builds once, minified.
-// Set OBSIDIAN_PLUGIN_DIR to also copy the build into a vault's .obsidian/plugins/second-brain-galaxy folder.
+// Set OBSIDIAN_PLUGIN_DIR to also copy the build into a vault's .obsidian/plugins/vaultscapes folder.
 import esbuild from "esbuild";
 import { builtinModules } from "node:module";
 import { copyFileSync, mkdirSync } from "node:fs";

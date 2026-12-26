@@ -7,7 +7,7 @@
 // - manifest.json, package.json and versions.json don't all name it;
 // - CHANGELOG.md has no section for it, or an empty one.
 // Otherwise <out_dir>/notes.md gets the section without its heading, and <out_dir>/title.txt gets
-// "Second Brain Galaxy <version>", plus the section's name when its heading has one after "·".
+// "Vaultscapes <version>", plus the section's name when its heading has one after "·".
 // The files are written here, not printed, so no console code page touches the dashes and quotes.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -47,5 +47,5 @@ const name = lines[start].split(" · ").slice(1).join(" · ").trim();
 
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, "notes.md"), `${notes}\n`);
-writeFileSync(join(out, "title.txt"), name ? `Second Brain Galaxy ${version} · ${name}` : `Second Brain Galaxy ${version}`);
+writeFileSync(join(out, "title.txt"), name ? `Vaultscapes ${version} · ${name}` : `Vaultscapes ${version}`);
 console.log(`${version}: manifest, package.json and versions.json agree; notes have ${notes.split("\n").length} lines`);

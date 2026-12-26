@@ -7,7 +7,7 @@ import { demoNoteToMarkdown, generateDemoVault } from "./demo-vault.mjs";
 
 const target = resolve(process.argv[2] ?? "demo-vault");
 const seed = Number(process.argv[3] ?? 7);
-const MARKER = ".second-brain-galaxy-demo";
+const MARKER = ".vaultscapes-demo";
 
 if (existsSync(target) && readdirSync(target).length) {
   if (!existsSync(join(target, MARKER))) {

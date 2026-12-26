@@ -9,7 +9,7 @@ export interface GalaxySettings {
 
 const DEFAULT_SETTINGS: GalaxySettings = { mode: "galaxy" };
 
-export default class SecondBrainGalaxyPlugin extends Plugin {
+export default class VaultscapesPlugin extends Plugin {
   galaxySettings: GalaxySettings = { ...DEFAULT_SETTINGS };
 
   override async onload(): Promise<void> {

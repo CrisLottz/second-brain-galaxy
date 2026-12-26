@@ -103,8 +103,8 @@ jobs:
           Desktop only (it needs WebGL). The plugin is not in Obsidian's community store yet.
 
           1. Download `main.js`, `manifest.json` and `styles.css` below.
-          2. Put them in `<your vault>/.obsidian/plugins/second-brain-galaxy/`.
-          3. Reload Obsidian and enable **Second Brain Galaxy** in *Settings → Community plugins*.
+          2. Put them in `<your vault>/.obsidian/plugins/vaultscapes/`.
+          3. Reload Obsidian and enable **Vaultscapes - Second Brain Visualizer** in *Settings → Community plugins*.
 
           SHA-256 of the files (also in `SHA256SUMS.txt`):
 

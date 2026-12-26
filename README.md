@@ -2,6 +2,10 @@
 
 An Obsidian plugin that draws your vault three ways: as a spiral galaxy, as a brain and as a synoptic chart. In the galaxy, the root note is the core, each area hub is a spiral arm, sub-hubs are star clusters along their arm, and every note is a star placed by its parent links. In the brain, each area lives in the region whose job it resembles, and links fire like synapses. In the chart, braces open from the root to every note, and a review marks the weak spots of your hierarchy.
 
+![The three views in 13 seconds: the galaxy turns and a hub lights up its links, the same hub in the brain, then the synoptic chart and its review](docs/images/demo.webp)
+
+The galaxy:
+
 ![The demo vault as a galaxy: six colored arms around a bright core](docs/images/galaxy-overview.png)
 
 Hover a note and rays light up to everything it links to:
@@ -21,6 +25,8 @@ Switch to **Synoptic** and it becomes a chart of braces, on paper in a light the
 Its review marks what is worth fixing, and can leave only that on the chart:
 
 ![Only the marked notes, with a card that explains a redundant parent](docs/images/synoptic-review.png)
+
+The animation above is also a [video](docs/images/demo.mp4) (MP4, no sound).
 
 *All images show a fictitious demo vault that the repository generates (about 580 notes). No real vault is used anywhere in this project.*
 

@@ -1,4 +1,38 @@
-# Vaultscapes - Second Brain Visualizer
+<p align="center">
+  <img src="docs/brand/vaultscapes_logo_512.png" alt="The Vaultscapes logo: a striped two-armed galaxy with an eye at its core" width="140">
+</p>
+
+<h1 align="center">Vaultscapes - Second Brain Visualizer</h1>
+
+<p align="center">
+  <b>See the shape of your Obsidian vault.</b><br>
+  It draws your notes as a 3D galaxy, a brain or a synoptic chart,<br>
+  and marks the weak spots in the links between them.
+</p>
+
+<p align="center">
+  <a href="https://github.com/CrisLottz/vaultscapes/releases"><img alt="Version" src="https://img.shields.io/github/v/release/CrisLottz/vaultscapes?label=version&style=flat-square&color=8C1D33"></a>
+  <a href="https://github.com/CrisLottz/vaultscapes/actions/workflows/ci.yml"><img alt="Checks" src="https://img.shields.io/github/actions/workflow/status/CrisLottz/vaultscapes/ci.yml?branch=main&label=checks&style=flat-square"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/CrisLottz/vaultscapes?label=license&style=flat-square&color=8C1D33"></a>
+  <a href="https://obsidian.md"><img alt="Obsidian: 1.5+" src="https://img.shields.io/badge/Obsidian-1.5%2B-8C1D33?style=flat-square"></a>
+  <img alt="runs: offline, free" src="https://img.shields.io/badge/runs-offline%2C%20free-8C1D33?style=flat-square">
+</p>
+
+<p align="center">
+  <a href="https://www.typescriptlang.org"><img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-2A2E35?style=for-the-badge&logo=typescript&logoColor=ECE7DC"></a>
+  <a href="https://threejs.org"><img alt="Three.js" src="https://img.shields.io/badge/Three.js-2A2E35?style=for-the-badge&logo=threedotjs&logoColor=ECE7DC"></a>
+  <a href="https://docs.obsidian.md"><img alt="Obsidian API" src="https://img.shields.io/badge/Obsidian%20API-2A2E35?style=for-the-badge&logo=obsidian&logoColor=ECE7DC"></a>
+  <a href="https://esbuild.github.io"><img alt="esbuild" src="https://img.shields.io/badge/esbuild-2A2E35?style=for-the-badge&logo=esbuild&logoColor=ECE7DC"></a>
+  <a href="https://vitest.dev"><img alt="Vitest" src="https://img.shields.io/badge/Vitest-2A2E35?style=for-the-badge&logo=vitest&logoColor=ECE7DC"></a>
+</p>
+
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#use">Use</a> ·
+  <a href="#how-it-reads-your-vault">How it reads your vault</a> ·
+  <a href="#privacy">Privacy</a> ·
+  <a href="CHANGELOG.md">Changelog</a>
+</p>
 
 An Obsidian plugin that draws your vault three ways: as a spiral galaxy, as a brain and as a synoptic chart. In the galaxy, the root note is the core, each area hub is a spiral arm, sub-hubs are star clusters along their arm, and every note is a star placed by its parent links. In the brain, each area lives in the region whose job it resembles, and links fire like synapses. In the chart, braces open from the root to every note, and a review marks the weak spots of your hierarchy.
 

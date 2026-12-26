@@ -1,12 +1,12 @@
 import { ItemView, TFile, WorkspaceLeaf, debounce } from "obsidian";
 import { computeBrainLayout } from "./layout/brain-layout";
 import { computeLayout } from "./layout/galaxy-layout";
-import type SecondBrainGalaxyPlugin from "./main";
+import type VaultscapesPlugin from "./main";
 import { buildGalaxyModel } from "./model/build";
 import { readVault } from "./model/obsidian-source";
 import { GalaxyRenderer } from "./render/galaxy-renderer";
 
-export const VIEW_TYPE_GALAXY = "second-brain-galaxy";
+export const VIEW_TYPE_GALAXY = "vaultscapes";
 
 /** The Obsidian tab: reads the vault, builds the model and layout, and hands them to the renderer. */
 export class GalaxyView extends ItemView {
@@ -14,7 +14,7 @@ export class GalaxyView extends ItemView {
 
   constructor(
     leaf: WorkspaceLeaf,
-    private readonly plugin: SecondBrainGalaxyPlugin,
+    private readonly plugin: VaultscapesPlugin,
   ) {
     super(leaf);
   }

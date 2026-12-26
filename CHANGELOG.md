@@ -1,10 +1,14 @@
 # Changelog
 
-What changed in each version of Second Brain Galaxy, newest first. The commits hold the detail.
+What changed in each version of Vaultscapes, newest first. The commits hold the detail.
 
 Versions are `MAJOR.MINOR.PATCH`. Each one is a GitHub release tagged with the bare version (`0.1.0`, no `v`), because Obsidian finds a plugin's files by the version in its manifest.
 
 ## Unreleased
+
+- **New name: Vaultscapes - Second Brain Visualizer** (#9, #11), because the plugin is no longer only a galaxy. It was *Second Brain Galaxy*.
+  - The plugin's id and folder change from `second-brain-galaxy` to `vaultscapes`, so Obsidian sees it as another plugin: if you installed 0.1.0, delete the old folder and enable the new one. Your notes are not touched.
+  - The repository moved to `CrisLottz/vaultscapes`; GitHub redirects the old address.
 
 ## 0.1.0 — 2026-12-22 · Galaxy and brain
 

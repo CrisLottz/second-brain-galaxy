@@ -6,7 +6,7 @@ Versions are `MAJOR.MINOR.PATCH`. Each one is a GitHub release tagged with the b
 
 ## Unreleased
 
-## 0.2.0 — 2026-12-26 · Vaultscapes and the synoptic view
+## 0.2.0 — 2026-12-26 · New name and synoptic view
 
 - **Synoptic view** (#10, #13): the vault as a chart of braces, from the root to every note.
   - Braces fold, levels open together, and the titles of open braces follow the scroll. Only what is on screen is drawn, so a vault with a thousand notes opens at once.

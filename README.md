@@ -211,6 +211,28 @@ Layout:
 - `src/render/` draws it: `galaxy-renderer` with Three.js (shaders, bloom, labels), `synoptic-renderer` with plain DOM and SVG, and `chrome` with the controls they share. It does not import Obsidian, which is why the harness can run it.
 - `src/view.ts` is the Obsidian tab that connects them, with one renderer alive at a time.
 
+## More projects
+
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <a href="https://github.com/CrisLottz/obsidian-claude-second-brain"><img src="https://raw.githubusercontent.com/CrisLottz/obsidian-claude-second-brain/main/docs/brand/obsidian-claude-second-brain_social_preview.jpg" alt="Obsidian + Claude Second Brain"></a><br>
+      <a href="https://github.com/CrisLottz/obsidian-claude-second-brain"><b>Obsidian + Claude Second Brain</b></a><br>
+      A ready-made second brain for Obsidian that your AI can read and keep in order.
+    </td>
+    <td width="33%" valign="top">
+      <a href="https://github.com/CrisLottz/herdr-tasks"><img src="https://raw.githubusercontent.com/CrisLottz/herdr-tasks/main/docs/brand/herdr-tasks_social_preview.jpg" alt="herdr-tasks"></a><br>
+      <a href="https://github.com/CrisLottz/herdr-tasks"><b>herdr-tasks</b></a><br>
+      A Herdr plugin: your open Markdown tasks, always on screen and in your order.
+    </td>
+    <td width="33%" valign="top">
+      <a href="https://github.com/CrisLottz/wayfinder"><img src="https://raw.githubusercontent.com/CrisLottz/wayfinder/main/docs/brand/wayfinder_social_preview.jpg" alt="Wayfinder"></a><br>
+      <a href="https://github.com/CrisLottz/wayfinder"><b>Wayfinder</b></a><br>
+      A local voice agent for Windows: ask it where something is and it shows you.
+    </td>
+  </tr>
+</table>
+
 ## License
 
 MIT
